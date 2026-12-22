@@ -1,0 +1,94 @@
+"use client";
+
+import { useRouter, useSearchParams, usePathname } from "next/navigation";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { PROVINCES } from "@/lib/constants";
+import { PROPERTY_TYPE_LABELS } from "@/lib/constants";
+
+export function FiltersForm({ current }: { current: Record<string, string | undefined> }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
+  function updateParam(key: string, value: string) {
+    const params = new URLSearchParams(searchParams.toString());
+    if (value && value !== "all") params.set(key, value);
+    else params.delete(key);
+    params.delete("page");
+    router.push(`${pathname}?${params.toString()}`);
+  }
+
+  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = new FormData(e.currentTarget);
+    const params = new URLSearchParams(searchParams.toString());
+    for (const key of ["minPrice", "maxPrice", "minArea", "maxArea"]) {
+      const val = form.get(key) as string;
+      if (val) params.set(key, val);
+      else params.delete(key);
+    }
+    params.delete("page");
+    router.push(`${pathname}?${params.toString()}`);
+  }
+
+  return (
+    <div className="space-y-5 rounded-lg border border-border bg-white p-5">
+      <div className="space-y-1.5">
+        <Label>Provincia</Label>
+        <Select defaultValue={current.province ?? "all"} onValueChange={(v) => updateParam("province", v)}>
+          <SelectTrigger><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Todas</SelectItem>
+            {PROVINCES.map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)}
+          </SelectContent>
+        </Select>
+      </div>
+
+      <div className="space-y-1.5">
+        <Label>Tipo de propiedad</Label>
+        <Select defaultValue={current.propertyType ?? "all"} onValueChange={(v) => updateParam("propertyType", v)}>
+          <SelectTrigger><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Todos</SelectItem>
+            {Object.entries(PROPERTY_TYPE_LABELS).map(([k, label]) => (
+              <SelectItem key={k} value={k}>{label}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div className="space-y-1.5">
+          <Label>Precio (USD)</Label>
+          <div className="flex gap-2">
+            <Input name="minPrice" type="number" placeholder="Mín" defaultValue={current.minPrice} />
+            <Input name="maxPrice" type="number" placeholder="Máx" defaultValue={current.maxPrice} />
+          </div>
+        </div>
+        <div className="space-y-1.5">
+          <Label>Área (m²)</Label>
+          <div className="flex gap-2">
+            <Input name="minArea" type="number" placeholder="Mín" defaultValue={current.minArea} />
+            <Input name="maxArea" type="number" placeholder="Máx" defaultValue={current.maxArea} />
+          </div>
+        </div>
+        <Button type="submit" className="w-full" size="sm">Aplicar filtros</Button>
+      </form>
+
+      <div className="space-y-1.5">
+        <Label>Ordenar por</Label>
+        <Select defaultValue={current.sort ?? "newest"} onValueChange={(v) => updateParam("sort", v)}>
+          <SelectTrigger><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="newest">Más recientes</SelectItem>
+            <SelectItem value="price_asc">Precio: menor a mayor</SelectItem>
+            <SelectItem value="price_desc">Precio: mayor a menor</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+    </div>
+  );
+}

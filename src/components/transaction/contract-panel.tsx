@@ -1,0 +1,175 @@
+"use client";
+
+import { useActionState, useEffect, useTransition } from "react";
+import { FileText, Download, Send, Check, Upload } from "lucide-react";
+import { generateContractVersion, submitContractForReview, approveContract, uploadSignedContract } from "@/actions/contracts";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { SubmitButton } from "@/components/forms/submit-button";
+import { useToast } from "@/components/ui/toast";
+import { formatDate, formatUSD } from "@/lib/utils";
+
+interface ContractRow {
+  id: string;
+  version: number;
+  status: string;
+  depositAmount: string;
+  depositPercentage: string;
+  createdAt: Date;
+  signedStorageKey: string | null;
+}
+
+export function ContractPanel({
+  transactionId,
+  contracts,
+  isAdmin,
+  canEdit,
+  defaultDepositPercentage,
+  defaultDepositAmount,
+}: {
+  transactionId: string;
+  contracts: ContractRow[];
+  isAdmin: boolean;
+  canEdit: boolean;
+  defaultDepositPercentage: number;
+  defaultDepositAmount: number;
+}) {
+  const [genState, genAction] = useActionState(generateContractVersion, undefined);
+  const { toast } = useToast();
+
+  useEffect(() => {
+    if (genState?.success) toast({ title: "Promesa generada", description: "Nueva versión DOCX creada.", variant: "success" });
+    if (genState?.error) toast({ title: "Error", description: genState.error, variant: "error" });
+  }, [genState, toast]);
+
+  const latest = contracts[0];
+
+  return (
+    <div className="space-y-6">
+      <div className="rounded-md bg-amber-light border border-amber/30 p-3 text-xs text-amber-900">
+        Documento borrador — requiere revisión legal profesional antes de su firma.
+      </div>
+
+      {canEdit && (
+        <form action={genAction} className="space-y-4 rounded-md border border-border p-4">
+          <input type="hidden" name="transactionId" value={transactionId} />
+          <p className="font-medium text-sm text-navy">Generar nueva versión de la promesa</p>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="depositPercentage">Abono (%)</Label>
+              <Input id="depositPercentage" name="depositPercentage" type="number" defaultValue={defaultDepositPercentage} required />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="depositAmount">Monto del abono (USD)</Label>
+              <Input id="depositAmount" name="depositAmount" type="number" step="0.01" defaultValue={defaultDepositAmount} required />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="depositDeadline">Plazo de abono</Label>
+              <Input id="depositDeadline" name="depositDeadline" type="date" />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="closingDeadline">Fecha estimada de cierre</Label>
+              <Input id="closingDeadline" name="closingDeadline" type="date" />
+            </div>
+            <div className="space-y-1.5 col-span-2">
+              <Label htmlFor="cppDeadline">Plazo CPP</Label>
+              <Input id="cppDeadline" name="cppDeadline" type="date" />
+            </div>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="observations">Observaciones</Label>
+            <Textarea id="observations" name="observations" rows={3} />
+          </div>
+          <SubmitButton size="sm"><FileText className="h-4 w-4" /> Generar DOCX</SubmitButton>
+        </form>
+      )}
+
+      <div className="space-y-2">
+        {contracts.length === 0 ? (
+          <p className="text-sm text-slate-500">Aún no se ha generado ninguna versión.</p>
+        ) : (
+          contracts.map((c) => (
+            <ContractVersionRow key={c.id} contract={c} transactionId={transactionId} isAdmin={isAdmin} isLatest={c.id === latest?.id} />
+          ))
+        )}
+      </div>
+    </div>
+  );
+}
+
+function ContractVersionRow({
+  contract,
+  transactionId,
+  isAdmin,
+  isLatest,
+}: {
+  contract: ContractRow;
+  transactionId: string;
+  isAdmin: boolean;
+  isLatest: boolean;
+}) {
+  const [isPending, startTransition] = useTransition();
+  const { toast } = useToast();
+  const [uploadState, uploadAction] = useActionState(uploadSignedContract, undefined);
+
+  useEffect(() => {
+    if (uploadState?.success) toast({ title: "Promesa firmada registrada", variant: "success" });
+  }, [uploadState, toast]);
+
+  const statusVariant = contract.status === "FIRMADO" ? "teal" : contract.status === "APROBADO" ? "teal" : contract.status === "EN_REVISION" ? "amber" : "outline";
+
+  return (
+    <div className="rounded-md border border-border p-3">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <FileText className="h-5 w-5 text-slate-400" />
+          <div>
+            <p className="text-sm font-medium text-navy">
+              Versión {contract.version} · Abono {formatUSD(String(contract.depositAmount))} ({String(contract.depositPercentage)}%)
+            </p>
+            <p className="text-xs text-slate-500">{formatDate(contract.createdAt)}</p>
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <Badge variant={statusVariant}>{contract.status}</Badge>
+          <a href={`/api/contracts/${contract.id}`} target="_blank" rel="noreferrer">
+            <Button variant="ghost" size="icon"><Download className="h-4 w-4" /></Button>
+          </a>
+          {isLatest && contract.status === "BORRADOR" && (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={isPending}
+              onClick={() => startTransition(() => submitContractForReview(transactionId, contract.id))}
+            >
+              <Send className="h-4 w-4" /> Enviar a revisión
+            </Button>
+          )}
+          {isAdmin && isLatest && contract.status === "EN_REVISION" && (
+            <Button size="sm" disabled={isPending} onClick={() => startTransition(() => approveContract(transactionId, contract.id))}>
+              <Check className="h-4 w-4" /> Aprobar
+            </Button>
+          )}
+        </div>
+      </div>
+
+      {isAdmin && isLatest && contract.status === "APROBADO" && (
+        <form action={uploadAction} className="mt-3 flex items-center gap-2">
+          <input type="hidden" name="transactionId" value={transactionId} />
+          <input type="hidden" name="contractVersionId" value={contract.id} />
+          <input type="file" name="file" accept=".pdf,.docx" required className="text-xs flex-1" />
+          <SubmitButton size="sm"><Upload className="h-4 w-4" /> Cargar firmada</SubmitButton>
+        </form>
+      )}
+
+      {contract.signedStorageKey && (
+        <a href={`/api/contracts/${contract.id}?signed=1`} target="_blank" rel="noreferrer" className="mt-2 inline-block text-xs text-teal hover:underline">
+          Descargar copia firmada
+        </a>
+      )}
+    </div>
+  );
+}

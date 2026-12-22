@@ -1,0 +1,45 @@
+@import "tailwindcss";
+
+:root {
+  --background: #ffffff;
+  --foreground: #0f172a;
+
+  --navy: #0b1f3a;
+  --navy-dark: #071325;
+  --navy-light: #13315c;
+  --surface: #f5f6f8;
+  --teal: #0f9d8f;
+  --teal-light: #e6f7f5;
+  --amber: #d97706;
+  --amber-light: #fef3e2;
+  --red: #dc2626;
+  --red-light: #fdecec;
+  --border: #e2e5ea;
+
+  --radius: 0.625rem;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-navy: var(--navy);
+  --color-navy-dark: var(--navy-dark);
+  --color-navy-light: var(--navy-light);
+  --color-surface: var(--surface);
+  --color-teal: var(--teal);
+  --color-teal-light: var(--teal-light);
+  --color-amber: var(--amber);
+  --color-amber-light: var(--amber-light);
+  --color-red: var(--red);
+  --color-red-light: var(--red-light);
+  --color-border: var(--border);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+  --radius-lg: var(--radius);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+}
