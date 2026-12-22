@@ -48,6 +48,8 @@ test("el comprador reporta un abono y el administrador lo confirma", async ({ pa
   await adminPage.goto(`/dashboard/transacciones/${tx.id}`);
   await adminPage.getByRole("tab", { name: "Abono" }).click();
   await adminPage.getByRole("button", { name: "Confirmar", exact: true }).first().click();
-  await expect(adminPage.getByText("Confirmado", { exact: true })).toBeVisible({ timeout: 10_000 });
+  // .first() tolerates re-runs against the same demo transaction, which can
+  // accumulate more than one previously confirmed deposit record.
+  await expect(adminPage.getByText("Confirmado", { exact: true }).first()).toBeVisible({ timeout: 10_000 });
   await adminContext.close();
 });

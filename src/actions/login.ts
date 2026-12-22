@@ -1,8 +1,12 @@
 "use server";
 
 import { AuthError } from "next-auth";
-import { signIn } from "@/lib/auth";
+import { signIn, signOut } from "@/lib/auth";
 import { loginSchema } from "@/lib/validations/auth";
+
+export async function signOutAction() {
+  await signOut({ redirectTo: "/" });
+}
 
 export interface LoginActionResult {
   error?: string;

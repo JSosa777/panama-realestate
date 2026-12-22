@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Building2 } from "lucide-react";
-import { auth, signOut } from "@/lib/auth";
+import { auth } from "@/lib/auth";
+import { signOutAction } from "@/actions/login";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -10,6 +11,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { MobileNav } from "@/components/layout/mobile-nav";
 
 export async function SiteHeader() {
   const session = await auth();
@@ -35,46 +37,50 @@ export async function SiteHeader() {
         </nav>
 
         <div className="flex items-center gap-2">
-          {session?.user ? (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm">{session.user.name}</Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuLabel>{session.user.email}</DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem asChild>
-                  <Link href="/dashboard">Mi panel</Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link href="/perfil">Perfil</Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link href="/notificaciones">Notificaciones</Link>
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <form
-                  action={async () => {
-                    "use server";
-                    await signOut({ redirectTo: "/" });
-                  }}
-                >
-                  <button type="submit" className="w-full text-left px-2 py-1.5 text-sm hover:bg-surface rounded-sm">
-                    Cerrar sesión
-                  </button>
-                </form>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          ) : (
-            <>
-              <Button variant="ghost" size="sm" asChild>
-                <Link href="/iniciar-sesion">Iniciar sesión</Link>
-              </Button>
-              <Button size="sm" asChild>
-                <Link href="/registro">Registrarse</Link>
-              </Button>
-            </>
-          )}
+          <div className="hidden items-center gap-2 md:flex">
+            {session?.user ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline" size="sm">{session.user.name}</Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuLabel>{session.user.email}</DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem asChild>
+                    <Link href="/dashboard">Mi panel</Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/dashboard/perfil">Perfil</Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/dashboard/notificaciones">Notificaciones</Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <form action={signOutAction}>
+                    <button type="submit" className="w-full text-left px-2 py-1.5 text-sm hover:bg-surface rounded-sm">
+                      Cerrar sesión
+                    </button>
+                  </form>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : (
+              <>
+                <Button variant="ghost" size="sm" asChild>
+                  <Link href="/iniciar-sesion">Iniciar sesión</Link>
+                </Button>
+                <Button size="sm" asChild>
+                  <Link href="/registro">Registrarse</Link>
+                </Button>
+              </>
+            )}
+          </div>
+
+          <MobileNav
+            isAuthenticated={!!session?.user}
+            isAdmin={session?.user?.role === "ADMIN"}
+            userName={session?.user?.name}
+            userEmail={session?.user?.email}
+          />
         </div>
       </div>
     </header>

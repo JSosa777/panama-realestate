@@ -8,7 +8,8 @@ import {
   PlusCircle,
   ShieldCheck,
 } from "lucide-react";
-import { auth, signOut } from "@/lib/auth";
+import { auth } from "@/lib/auth";
+import { signOutAction } from "@/actions/login";
 import { prisma } from "@/lib/prisma";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -70,12 +71,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
           <p className="text-sm text-slate-500">
             Hola, <span className="font-medium text-navy">{session.user.name}</span>
           </p>
-          <form
-            action={async () => {
-              "use server";
-              await signOut({ redirectTo: "/" });
-            }}
-          >
+          <form action={signOutAction}>
             <button type="submit" className="text-sm font-medium text-slate-500 hover:text-navy">
               Cerrar sesión
             </button>
