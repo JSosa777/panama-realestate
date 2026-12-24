@@ -1,10 +1,10 @@
 import "dotenv/config";
 import { test, expect, type Page } from "@playwright/test";
-import { addBusinessDays } from "date-fns";
 import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { projectedClosingDate } from "../../src/lib/closing";
 import { panamaDay, parseDateOnly } from "../../src/lib/dates";
+import { addPanamaBusinessDays } from "../../src/lib/holidays";
 import { formatDate } from "../../src/lib/utils";
 import { loginAs, DEMO_USERS } from "./helpers";
 
@@ -47,9 +47,9 @@ test("el cierre se calcula desde la CPP y se coordina la firma en notaría", asy
   await expect(page.getByRole("button", { name: "Programar cita" })).toHaveCount(0);
   await page.getByLabel("Fecha de entrega de la CPP").fill(today);
   await page.getByRole("button", { name: "Registrar entrega" }).click();
-  await expect(page.getByTestId("closing-date")).toHaveText(formatDate(addBusinessDays(parseDateOnly(today), 10)));
+  await expect(page.getByTestId("closing-date")).toHaveText(formatDate(addPanamaBusinessDays(parseDateOnly(today), 10)));
 
-  const day = panamaDay(addBusinessDays(parseDateOnly(today), 5));
+  const day = panamaDay(addPanamaBusinessDays(parseDateOnly(today), 5));
   await page.getByLabel("Fecha y hora (Panamá)").fill(`${day}T10:30`);
   await page.getByLabel("Notaría", { exact: true }).fill("Notaría E2E");
   await page.getByLabel("Dirección de la notaría").fill("Vía España");

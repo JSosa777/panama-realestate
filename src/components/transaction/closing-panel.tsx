@@ -101,7 +101,7 @@ function ClosingDate({ transactionId, isAdmin, canSchedule, cppDeliveredAt, expe
           {cppDeliveredAt
             ? `10 días hábiles después de la entrega de la Carta Promesa de Pago (CPP), el ${formatDate(cppDeliveredAt)}.`
             : "Supone que la Carta Promesa de Pago (CPP) se entrega en su fecha límite. Se recalcula al registrar la entrega."}{" "}
-          No descuenta feriados.
+          No cuentan fines de semana ni feriados nacionales.
         </p>
         {cppDeliveredAt && (
           <p className="mt-2 text-sm text-slate-600">

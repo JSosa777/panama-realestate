@@ -1,13 +1,14 @@
-import { addBusinessDays, addDays } from "date-fns";
+import { addDays } from "date-fns";
 import type { DocumentType, TransactionStatus } from "@prisma/client";
 import type { TransactionFlags } from "@/lib/checklist";
 import { panamaDay, parseDateOnly } from "@/lib/dates";
+import { addPanamaBusinessDays } from "@/lib/holidays";
 
 export const CLOSING_BUSINESS_DAYS = 10;
 
-/** Closing target: 10 business days (weekends excluded, holidays are not) after CPP delivery. */
+/** Closing target: 10 business days (no weekends or national holidays) after CPP delivery. */
 export function closingDateFromCpp(cppDate: Date): Date {
-  return addBusinessDays(parseDateOnly(panamaDay(cppDate)), CLOSING_BUSINESS_DAYS);
+  return addPanamaBusinessDays(cppDate, CLOSING_BUSINESS_DAYS);
 }
 
 /** Last day to deliver the CPP, counted in calendar days from `start`. */

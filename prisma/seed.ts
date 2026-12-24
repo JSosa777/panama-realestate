@@ -2,9 +2,9 @@ import "dotenv/config";
 import { PrismaClient, type PropertyType } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import bcrypt from "bcryptjs";
-import { addBusinessDays } from "date-fns";
 import { closingDateFromCpp, projectedClosingDate } from "../src/lib/closing";
 import { panamaDay, parseDateOnly, parsePanamaDateTime } from "../src/lib/dates";
+import { addPanamaBusinessDays } from "../src/lib/holidays";
 
 const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });
 const prisma = new PrismaClient({ adapter });
@@ -323,7 +323,7 @@ async function main() {
   // Show the closing workflow in action on the corporate-seller transaction.
   if (!(await prisma.notaryAppointment.findUnique({ where: { transactionId: tx3.id } }))) {
     const cppDeliveredAt = parseDateOnly(panamaDay());
-    const signingDay = panamaDay(addBusinessDays(cppDeliveredAt, 7));
+    const signingDay = panamaDay(addPanamaBusinessDays(cppDeliveredAt, 7));
     await prisma.transaction.update({
       where: { id: tx3.id },
       data: {

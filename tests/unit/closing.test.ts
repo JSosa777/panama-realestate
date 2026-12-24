@@ -7,6 +7,10 @@ import { formatDate } from "@/lib/utils";
 const closing = (day: string) => panamaDay(closingDateFromCpp(parseDateOnly(day)));
 
 describe("closing date", () => {
+  it("skips Christmas and New Year", () => {
+    expect(closing("2026-12-24")).toBe("2027-01-11");
+  });
+
   it("adds 10 business days, skipping weekends", () => {
     expect(closing("2027-01-04")).toBe("2027-01-18"); // Monday
     expect(closing("2027-01-08")).toBe("2027-01-22"); // Friday
@@ -15,8 +19,8 @@ describe("closing date", () => {
   });
 
   it("is projected from the CPP deadline until the CPP is delivered", () => {
-    // 90 days after 2026-12-22 is Monday 2027-03-22.
-    expect(panamaDay(projectedClosingDate(parseDateOnly("2026-12-22"), 90))).toBe("2027-04-05");
+    // 90 days after 2026-12-22 is Monday 2027-03-22; Good Friday (26 March) does not count.
+    expect(panamaDay(projectedClosingDate(parseDateOnly("2026-12-22"), 90))).toBe("2027-04-06");
   });
 });
 
