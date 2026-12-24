@@ -18,6 +18,9 @@ export async function requireAdmin() {
   return session;
 }
 
+/** Never load full user rows here: this data reaches Client Components, and rows carry passwordHash. */
+const PUBLIC_USER = { select: { id: true, name: true, email: true } } as const;
+
 /**
  * Loads a transaction and asserts the current user may view it (buyer, seller, or admin).
  * A counterparty who has not yet accepted their invitation never appears as buyer/seller,
@@ -30,14 +33,14 @@ export async function loadAuthorizedTransaction(transactionId: string) {
     where: { id: transactionId },
     include: {
       property: true,
-      buyer: true,
-      seller: true,
-      documents: { include: { uploader: true, reviewer: true }, orderBy: { createdAt: "desc" } },
+      buyer: PUBLIC_USER,
+      seller: PUBLIC_USER,
+      documents: { include: { uploader: PUBLIC_USER, reviewer: PUBLIC_USER }, orderBy: { createdAt: "desc" } },
       contracts: { orderBy: { version: "desc" } },
-      tasks: { include: { assignee: true }, orderBy: { createdAt: "asc" } },
+      tasks: { include: { assignee: PUBLIC_USER }, orderBy: { createdAt: "asc" } },
       deposits: { orderBy: { createdAt: "desc" } },
       invitations: { orderBy: { createdAt: "desc" } },
-      auditEvents: { include: { actor: true }, orderBy: { createdAt: "desc" }, take: 50 },
+      auditEvents: { include: { actor: PUBLIC_USER }, orderBy: { createdAt: "desc" }, take: 50 },
     },
   });
 

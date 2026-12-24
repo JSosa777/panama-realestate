@@ -70,7 +70,18 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       if (user) {
         token.id = user.id as string;
         token.role = (user as { role: UserRole }).role;
+        return token;
       }
+
+      // Re-check the account on every request: otherwise a deactivated user keeps
+      // access until the JWT expires, and role/name changes need a new sign-in.
+      const current = await prisma.user.findUnique({
+        where: { id: token.id },
+        select: { name: true, role: true, status: true },
+      });
+      if (!current || current.status === "INACTIVE") return null;
+      token.name = current.name;
+      token.role = current.role;
       return token;
     },
     session: async ({ session, token }) => {

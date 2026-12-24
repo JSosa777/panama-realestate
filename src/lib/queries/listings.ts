@@ -75,6 +75,6 @@ export async function searchListings(filters: ListingFilters) {
 export async function getListingDetail(listingId: string) {
   return prisma.listing.findUnique({
     where: { id: listingId },
-    include: { property: { include: { owner: true } } },
+    include: { property: true },
   });
 }
