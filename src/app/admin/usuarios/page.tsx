@@ -3,6 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Table, TableHeader, TableHead, TableBody, TableRow, TableCell } from "@/components/ui/table";
 import { formatDate } from "@/lib/utils";
+import { USER_ROLE_LABELS } from "@/lib/constants";
 import { toggleUserStatus } from "@/actions/admin-users";
 
 export default async function AdminUsersPage() {
@@ -28,7 +29,7 @@ export default async function AdminUsersPage() {
               <TableRow key={u.id}>
                 <TableCell className="font-medium text-navy">{u.name}</TableCell>
                 <TableCell className="text-sm text-slate-500">{u.email}</TableCell>
-                <TableCell><Badge variant="outline">{u.role}</Badge></TableCell>
+                <TableCell><Badge variant="outline">{USER_ROLE_LABELS[u.role]}</Badge></TableCell>
                 <TableCell>
                   <Badge variant={u.status === "ACTIVE" ? "teal" : "red"}>
                     {u.status === "ACTIVE" ? "Activo" : "Inactivo"}
