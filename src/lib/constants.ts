@@ -1,3 +1,5 @@
+import type { CancellationReason, TransactionStatus } from "@prisma/client";
+
 export const PROVINCES = [
   "Bocas del Toro",
   "Coclé",
@@ -63,6 +65,21 @@ export const TRANSACTION_STATUS_LABELS: Record<string, string> = {
   CLOSED: "Cerrado",
   CANCELLED: "Cancelado",
 };
+
+export const CANCELLATION_REASON_LABELS: Record<CancellationReason, string> = {
+  MANUAL: "Cancelado",
+  ESCROW_FUNDS_TIMEOUT: "Cancelada automáticamente: fondos no recibidos a tiempo",
+  ESCROW_KYC_TIMEOUT: "Cancelada automáticamente: KYC no completado a tiempo",
+};
+
+export function transactionStatusLabel(transaction: {
+  status: TransactionStatus;
+  cancellationReason: CancellationReason | null;
+}): string {
+  return transaction.cancellationReason
+    ? CANCELLATION_REASON_LABELS[transaction.cancellationReason]
+    : TRANSACTION_STATUS_LABELS[transaction.status];
+}
 
 export const DOCUMENT_TYPE_LABELS: Record<string, string> = {
   CEDULA_COMPRADOR: "Cédula del comprador",

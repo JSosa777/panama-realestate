@@ -92,3 +92,10 @@ export function panamaBusinessDaysUntil(from: Date, to: Date): number {
   }
   return count;
 }
+
+/** "Quedan N días hábiles", counting the deadline day itself. */
+export function timeLeft(dueAt: Date): string {
+  if (panamaDay() === panamaDay(dueAt)) return "Vence hoy";
+  const days = panamaBusinessDaysUntil(new Date(), dueAt);
+  return days === 1 ? "Queda 1 día hábil" : `Quedan ${days} días hábiles`;
+}

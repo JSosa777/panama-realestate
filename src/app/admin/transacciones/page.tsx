@@ -1,12 +1,14 @@
 import Link from "next/link";
+import { expireOverdueEscrows } from "@/lib/escrow-expiry";
 import { prisma } from "@/lib/prisma";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableHeader, TableHead, TableBody, TableRow, TableCell } from "@/components/ui/table";
 import { formatUSD, formatDate } from "@/lib/utils";
-import { TRANSACTION_STATUS_LABELS } from "@/lib/constants";
+import { transactionStatusLabel } from "@/lib/constants";
 import { stageForStatus } from "@/lib/state-machine";
 
 export default async function AdminTransactionsPage() {
+  await expireOverdueEscrows();
   const transactions = await prisma.transaction.findMany({
     include: { property: true, buyer: true, seller: true },
     orderBy: { updatedAt: "desc" },
@@ -39,7 +41,7 @@ export default async function AdminTransactionsPage() {
                 <TableCell className="text-sm text-slate-500">{tx.property.address}</TableCell>
                 <TableCell className="text-sm">{tx.buyer.name}</TableCell>
                 <TableCell className="text-sm">{tx.seller.name}</TableCell>
-                <TableCell><Badge>{stageForStatus(tx.status)}/10 · {TRANSACTION_STATUS_LABELS[tx.status]}</Badge></TableCell>
+                <TableCell><Badge>{stageForStatus(tx.status)}/10 · {transactionStatusLabel(tx)}</Badge></TableCell>
                 <TableCell className="font-medium">{formatUSD(tx.purchasePrice.toString())}</TableCell>
                 <TableCell className="text-xs text-slate-400">{formatDate(tx.updatedAt)}</TableCell>
               </TableRow>

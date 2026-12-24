@@ -96,6 +96,12 @@ export const recordCppSchema = z.object({
   deliveredOn: dateOnly,
 });
 
+export const escrowMilestoneSchema = z.object({
+  transactionId: z.string().min(1),
+  milestone: z.enum(["signed", "funds", "kyc"]),
+  occurredOn: dateOnly,
+});
+
 export const notaryAppointmentSchema = z.object({
   transactionId: z.string().min(1),
   scheduledAt: z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, "Fecha y hora inválidas"),

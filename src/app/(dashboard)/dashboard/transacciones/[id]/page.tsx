@@ -1,7 +1,10 @@
 import Link from "next/link";
-import { CalendarClock, MapPin } from "lucide-react";
+import { CalendarClock, Clock, MapPin, XCircle } from "lucide-react";
+import type { CancellationReason } from "@prisma/client";
 import { loadAuthorizedTransaction } from "@/lib/access";
 import { ORIGINALS_STATUSES, requiredOriginals, SCHEDULING_STATUSES } from "@/lib/closing";
+import { ESCROW_START_STATUSES, isEscrowPending, isPromiseWithheld, type EscrowMilestone } from "@/lib/escrow";
+import { timeLeft } from "@/lib/holidays";
 import { prisma } from "@/lib/prisma";
 import { requiredDocumentTypes } from "@/lib/checklist";
 import { availableTransitions, CANCELABLE_STATUSES } from "@/lib/state-machine";
@@ -10,16 +13,25 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { formatUSD, formatDate, formatDateTime } from "@/lib/utils";
 import { isEmailConfigured } from "@/lib/email";
-import { TRANSACTION_STATUS_LABELS } from "@/lib/constants";
+import { transactionStatusLabel } from "@/lib/constants";
 import { StageProgress } from "@/components/transaction/stage-progress";
 import { DocumentsPanel } from "@/components/transaction/documents-panel";
 import { TasksPanel } from "@/components/transaction/tasks-panel";
 import { ContractPanel } from "@/components/transaction/contract-panel";
 import { ClosingPanel } from "@/components/transaction/closing-panel";
+import { EscrowNotice, EscrowPanel } from "@/components/transaction/escrow-panel";
 import { DepositPanel } from "@/components/transaction/deposit-panel";
 import { ActivityTimeline } from "@/components/transaction/activity-timeline";
 import { StatusActions } from "@/components/transaction/status-actions";
 import { InvitationPanel } from "@/components/transaction/invitation-panel";
+
+const TABS = ["documentos", "tareas", "promesa", "escrow", "abono", "cierre", "actividad"];
+
+const MISSED_MILESTONES: Record<CancellationReason, EscrowMilestone | null> = {
+  MANUAL: null,
+  ESCROW_FUNDS_TIMEOUT: "funds",
+  ESCROW_KYC_TIMEOUT: "kyc",
+};
 
 export default async function TransactionDetailPage({ params, searchParams }: PageProps<"/dashboard/transacciones/[id]">) {
   const { id } = await params;
@@ -27,7 +39,10 @@ export default async function TransactionDetailPage({ params, searchParams }: Pa
   const { session, transaction, isBuyer, isSeller, isAdmin, actors } = await loadAuthorizedTransaction(id);
 
   const requiredTypes = requiredDocumentTypes(transaction);
-  const transitions = availableTransitions(transaction.status, actors);
+  const { escrow } = transaction;
+  const transitions = isEscrowPending(escrow) ? [] : availableTransitions(transaction.status, actors);
+  const missedMilestone = MISSED_MILESTONES[transaction.cancellationReason ?? "MANUAL"];
+  const escrowDueAt = escrow?.fundsReceivedAt ? escrow.kycDueAt : escrow?.fundsDueAt;
   const cancelable = (isAdmin || isBuyer || isSeller) && CANCELABLE_STATUSES.includes(transaction.status);
   const canUploadDocs = (isBuyer || isSeller || isAdmin) && transaction.status !== "COUNTERPARTY_PENDING";
   const canEditContract = isBuyer || isSeller || isAdmin;
@@ -94,7 +109,7 @@ export default async function TransactionDetailPage({ params, searchParams }: Pa
             </div>
             <div className="text-right">
               <p className="text-2xl font-bold text-teal">{formatUSD(transaction.purchasePrice.toString())}</p>
-              <Badge className="mt-1">{TRANSACTION_STATUS_LABELS[transaction.status]}</Badge>
+              <Badge className="mt-1">{transactionStatusLabel(transaction)}</Badge>
             </div>
           </div>
 
@@ -138,11 +153,34 @@ export default async function TransactionDetailPage({ params, searchParams }: Pa
         </Link>
       )}
 
-      <Tabs key={String(tab)} defaultValue={tab === "cierre" ? "cierre" : "documentos"}>
+      {missedMilestone && (
+        <Link href="?tab=escrow" className="flex items-center gap-3 rounded-md border border-red/30 bg-white p-4 text-sm text-red">
+          <XCircle className="h-5 w-5 flex-shrink-0" />
+          <strong>{transactionStatusLabel(transaction)}</strong>
+        </Link>
+      )}
+      {escrow && transaction.status === "DEPOSIT_PENDING" && escrowDueAt && (
+        <div className="space-y-2">
+          <Link
+            href="?tab=escrow"
+            className="flex items-center gap-3 rounded-md border border-amber/30 bg-white p-4 text-sm text-navy hover:bg-surface"
+          >
+            <Clock className="h-5 w-5 flex-shrink-0 text-amber" />
+            <span>
+              <strong>{escrow.fundsReceivedAt ? "KYC pendiente" : "Fondos pendientes"}:</strong> {timeLeft(escrowDueAt)} (vence el{" "}
+              {formatDate(escrowDueAt)}). Si vence, la transacción se cancela automáticamente.
+            </span>
+          </Link>
+          <EscrowNotice />
+        </div>
+      )}
+
+      <Tabs key={String(tab)} defaultValue={TABS.find((t) => t === tab) ?? "documentos"}>
         <TabsList>
           <TabsTrigger value="documentos">Documentos</TabsTrigger>
           <TabsTrigger value="tareas">Tareas</TabsTrigger>
           <TabsTrigger value="promesa">Promesa de compraventa</TabsTrigger>
+          <TabsTrigger value="escrow">Escrow</TabsTrigger>
           <TabsTrigger value="abono">Abono</TabsTrigger>
           <TabsTrigger value="cierre">Cierre</TabsTrigger>
           <TabsTrigger value="actividad">Actividad</TabsTrigger>
@@ -183,6 +221,36 @@ export default async function TransactionDetailPage({ params, searchParams }: Pa
                 canEdit={canEditContract}
                 defaultDepositPercentage={Number(transaction.depositPercentage)}
                 defaultDepositAmount={Number(transaction.depositAmount)}
+                signedWithheld={isPromiseWithheld(escrow)}
+              />
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="escrow">
+          <Card>
+            <CardHeader><CardTitle>Escrow con agente fiduciario (simulado)</CardTitle></CardHeader>
+            <CardContent>
+              <EscrowPanel
+                transactionId={transaction.id}
+                isAdmin={isAdmin}
+                canStart={ESCROW_START_STATUSES.includes(transaction.status)}
+                promiseSigned={transaction.status === "CONTRACT_SIGNED"}
+                cancelled={transaction.status === "CANCELLED" ? transactionStatusLabel(transaction) : null}
+                missed={missedMilestone}
+                escrow={
+                  escrow && {
+                    id: escrow.id,
+                    amount: escrow.amount.toString(),
+                    signedAt: escrow.signedAt,
+                    fundsDueAt: escrow.fundsDueAt,
+                    fundsReceivedAt: escrow.fundsReceivedAt,
+                    kycDueAt: escrow.kycDueAt,
+                    kycCompletedAt: escrow.kycCompletedAt,
+                    hasFundsEvidence: !!escrow.fundsEvidenceKey,
+                    hasKycEvidence: !!escrow.kycEvidenceKey,
+                  }
+                }
               />
             </CardContent>
           </Card>
@@ -197,6 +265,7 @@ export default async function TransactionDetailPage({ params, searchParams }: Pa
                 deposits={serializedDeposits}
                 depositAmount={Number(transaction.depositAmount)}
                 canReport={isBuyer}
+                usesEscrow={!!escrow}
                 isAdmin={isAdmin}
               />
             </CardContent>

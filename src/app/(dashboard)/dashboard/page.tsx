@@ -1,16 +1,18 @@
 import Link from "next/link";
 import { UpcomingAppointments } from "@/components/transaction/upcoming-appointments";
 import { requireSession } from "@/lib/access";
+import { expireOverdueEscrows } from "@/lib/escrow-expiry";
 import { prisma } from "@/lib/prisma";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { formatUSD } from "@/lib/utils";
-import { TRANSACTION_STATUS_LABELS } from "@/lib/constants";
+import { transactionStatusLabel } from "@/lib/constants";
 import { stageForStatus } from "@/lib/state-machine";
 
 export default async function DashboardHomePage() {
   const session = await requireSession();
   const userId = session.user.id;
+  await expireOverdueEscrows();
 
   const [myProperties, myTransactions, pendingTasks] = await Promise.all([
     prisma.property.count({ where: { ownerUserId: userId } }),
@@ -71,7 +73,7 @@ export default async function DashboardHomePage() {
               </div>
               <div className="text-right">
                 <p className="font-semibold text-teal">{formatUSD(tx.purchasePrice.toString())}</p>
-                <Badge variant="outline" className="mt-1">{TRANSACTION_STATUS_LABELS[tx.status]}</Badge>
+                <Badge variant="outline" className="mt-1">{transactionStatusLabel(tx)}</Badge>
               </div>
             </Link>
           ))}

@@ -1,5 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
+import { expireOverdueEscrows } from "@/lib/escrow-expiry";
 import { prisma } from "@/lib/prisma";
 import { actorForRole } from "@/lib/state-machine";
 import type { Actor } from "@/lib/state-machine";
@@ -28,6 +29,7 @@ const PUBLIC_USER = { select: { id: true, name: true, email: true } } as const;
  */
 export async function loadAuthorizedTransaction(transactionId: string) {
   const session = await requireSession();
+  await expireOverdueEscrows(transactionId);
 
   const transaction = await prisma.transaction.findUnique({
     where: { id: transactionId },
@@ -38,6 +40,7 @@ export async function loadAuthorizedTransaction(transactionId: string) {
       representative: PUBLIC_USER,
       notaryAppointment: true,
       originals: true,
+      escrow: true,
       documents: { include: { uploader: PUBLIC_USER, reviewer: PUBLIC_USER }, orderBy: { createdAt: "desc" } },
       contracts: { orderBy: { version: "desc" } },
       tasks: { include: { assignee: PUBLIC_USER }, orderBy: { createdAt: "asc" } },

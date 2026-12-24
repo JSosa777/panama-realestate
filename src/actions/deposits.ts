@@ -4,8 +4,11 @@ import { revalidatePath } from "next/cache";
 import { requireSession, loadAuthorizedTransaction } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
 import { storeUpload } from "@/lib/uploads";
+import { isEscrowPending } from "@/lib/escrow";
 import { logAuditEvent, notifyUser } from "@/lib/audit";
 import { confirmDepositSchema } from "@/lib/validations/transaction";
+
+const ESCROW_DEPOSIT_ERROR = "En esta transacción el abono se entrega al agente fiduciario (ver Escrow).";
 
 export interface DepositActionResult {
   success: boolean;
@@ -24,6 +27,7 @@ export async function reportDeposit(
 
   const { session, transaction, isBuyer, isAdmin } = await loadAuthorizedTransaction(transactionId);
   if (!isBuyer && !isAdmin) return { success: false, error: "Solo el comprador puede reportar el abono." };
+  if (transaction.escrow) return { success: false, error: ESCROW_DEPOSIT_ERROR };
 
   let evidenceKey: string | undefined;
   if (file && file.size > 0) {
@@ -67,10 +71,16 @@ export async function confirmDeposit(
   const session = await requireSession();
   if (session.user.role !== "ADMIN") return { success: false, error: "Solo un administrador puede confirmar un abono." };
 
-  const existing = await prisma.depositRecord.findUnique({ where: { id: parsed.data.depositId } });
+  const existing = await prisma.depositRecord.findUnique({
+    where: { id: parsed.data.depositId },
+    include: { transaction: { select: { escrow: true } } },
+  });
   if (!existing) return { success: false, error: "Abono no encontrado." };
   if (existing.status === "CONFIRMADO" || existing.status === "RECHAZADO") {
     return { success: false, error: "Este abono ya fue revisado." };
+  }
+  if (parsed.data.decision === "CONFIRMADO" && isEscrowPending(existing.transaction.escrow)) {
+    return { success: false, error: ESCROW_DEPOSIT_ERROR };
   }
 
   const deposit = await prisma.depositRecord.update({

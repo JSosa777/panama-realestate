@@ -63,6 +63,12 @@ enum TransactionStatus {
   CANCELLED
 }
 
+enum CancellationReason {
+  MANUAL
+  ESCROW_FUNDS_TIMEOUT
+  ESCROW_KYC_TIMEOUT
+}
+
 enum InvitationRole {
   BUYER
   SELLER
@@ -258,28 +264,30 @@ model Listing {
 }
 
 model Transaction {
-  id                           String            @id @default(cuid())
+  id                           String              @id @default(cuid())
   propertyId                   String
   buyerId                      String
   sellerId                     String
-  purchasePrice                Decimal           @db.Decimal(14, 2)
-  depositPercentage            Decimal           @default(10) @db.Decimal(5, 2)
-  depositAmount                Decimal           @db.Decimal(14, 2)
-  cppDeadlineDays              Int               @default(90)
+  purchasePrice                Decimal             @db.Decimal(14, 2)
+  depositPercentage            Decimal             @default(10) @db.Decimal(5, 2)
+  depositAmount                Decimal             @db.Decimal(14, 2)
+  cppDeadlineDays              Int                 @default(90)
   /// Day the Carta Promesa de Pago (CPP) was delivered; starts the closing countdown.
   cppDeliveredAt               DateTime?
   /// Always computed (see lib/closing.ts), never typed in by a user.
   expectedClosingDate          DateTime
   /// Administrator who keeps the signed deed and handles the bank/registry filing.
   representativeId             String?
-  status                       TransactionStatus @default(CREATED)
-  requiresPH                   Boolean           @default(false)
-  requiresCorporate            Boolean           @default(false)
-  requiresMortgageCancellation Boolean           @default(false)
-  requiresBankApproval         Boolean           @default(false)
-  reference                    String            @unique
-  createdAt                    DateTime          @default(now())
-  updatedAt                    DateTime          @updatedAt
+  status                       TransactionStatus   @default(CREATED)
+  /// Set when status is CANCELLED.
+  cancellationReason           CancellationReason?
+  requiresPH                   Boolean             @default(false)
+  requiresCorporate            Boolean             @default(false)
+  requiresMortgageCancellation Boolean             @default(false)
+  requiresBankApproval         Boolean             @default(false)
+  reference                    String              @unique
+  createdAt                    DateTime            @default(now())
+  updatedAt                    DateTime            @updatedAt
 
   property          Property                @relation(fields: [propertyId], references: [id])
   buyer             User                    @relation("TransactionBuyer", fields: [buyerId], references: [id])
@@ -287,6 +295,7 @@ model Transaction {
   representative    User?                   @relation("TransactionRepresentative", fields: [representativeId], references: [id])
   notaryAppointment NotaryAppointment?
   originals         OriginalDocument[]
+  escrow            EscrowRecord?
   invitations       TransactionInvitation[]
   documents         TransactionDocument[]
   contracts         ContractVersion[]
@@ -401,6 +410,28 @@ model DepositRecord {
   confirmer   User?       @relation("DepositConfirmer", fields: [confirmedBy], references: [id])
 
   @@index([transactionId])
+}
+
+/// Simulated escrow: milestones an administrator records by hand. There is no e-signature,
+/// bank or KYC integration, and the platform never holds or moves funds. Dates are the day
+/// each event happened; deadlines are fixed when the previous milestone is recorded.
+model EscrowRecord {
+  id               String    @id @default(cuid())
+  transactionId    String    @unique
+  amount           Decimal   @db.Decimal(14, 2)
+  agreementKey     String
+  signedAt         DateTime?
+  signedKey        String?
+  fundsDueAt       DateTime?
+  fundsReceivedAt  DateTime?
+  fundsEvidenceKey String?
+  kycDueAt         DateTime?
+  kycCompletedAt   DateTime?
+  kycEvidenceKey   String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  transaction Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
 }
 
 /// The current deed-signing appointment. Rescheduling overwrites it and clears both

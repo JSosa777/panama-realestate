@@ -1,16 +1,18 @@
 import Link from "next/link";
 import { requireSession } from "@/lib/access";
+import { expireOverdueEscrows } from "@/lib/escrow-expiry";
 import { prisma } from "@/lib/prisma";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Table, TableHeader, TableHead, TableBody, TableRow, TableCell } from "@/components/ui/table";
 import { formatUSD } from "@/lib/utils";
-import { TRANSACTION_STATUS_LABELS } from "@/lib/constants";
+import { transactionStatusLabel } from "@/lib/constants";
 import { stageForStatus } from "@/lib/state-machine";
 import { Plus } from "lucide-react";
 
 export default async function MyTransactionsPage() {
   const session = await requireSession();
+  await expireOverdueEscrows();
 
   const transactions = await prisma.transaction.findMany({
     where: { OR: [{ buyerId: session.user.id }, { sellerId: session.user.id }] },
@@ -57,7 +59,7 @@ export default async function MyTransactionsPage() {
                     <Badge variant="outline">{tx.buyerId === session.user.id ? "Comprador" : "Vendedor"}</Badge>
                   </TableCell>
                   <TableCell>
-                    <Badge>{stageForStatus(tx.status)}/10 · {TRANSACTION_STATUS_LABELS[tx.status]}</Badge>
+                    <Badge>{stageForStatus(tx.status)}/10 · {transactionStatusLabel(tx)}</Badge>
                   </TableCell>
                   <TableCell className="font-medium">{formatUSD(tx.purchasePrice.toString())}</TableCell>
                 </TableRow>

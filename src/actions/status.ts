@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { loadAuthorizedTransaction, requireAdmin } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
 import { canTransition, CANCELABLE_STATUSES } from "@/lib/state-machine";
+import { isEscrowPending } from "@/lib/escrow";
 import { logAuditEvent, notifyUser } from "@/lib/audit";
 import type { TransactionStatus } from "@prisma/client";
 
@@ -22,6 +23,9 @@ export async function advanceTransactionStatus(
 
   const { session, transaction, actors } = await loadAuthorizedTransaction(transactionId);
 
+  if (isEscrowPending(transaction.escrow)) {
+    return { success: false, error: "Esta transacción avanza con los hitos del escrow." };
+  }
   const result = canTransition(transaction.status, toStatus, actors);
   if (!result.allowed) {
     return { success: false, error: result.reason ?? "Transición no permitida." };
@@ -61,7 +65,7 @@ export async function cancelTransaction(transactionId: string, reason: string) {
     throw new Error("Esta transacción ya no puede cancelarse en su etapa actual.");
   }
 
-  await prisma.transaction.update({ where: { id: transactionId }, data: { status: "CANCELLED" } });
+  await prisma.transaction.update({ where: { id: transactionId }, data: { status: "CANCELLED", cancellationReason: "MANUAL" } });
   await logAuditEvent({ actorId: session.user.id, transactionId, action: "TRANSACTION_CANCELLED", metadata: { reason } });
 
   const otherPartyId = session.user.id === transaction.buyerId ? transaction.sellerId : transaction.buyerId;

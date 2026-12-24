@@ -28,12 +28,14 @@ export function DepositPanel({
   depositAmount,
   canReport,
   isAdmin,
+  usesEscrow,
 }: {
   transactionId: string;
   deposits: DepositRow[];
   depositAmount: number;
   canReport: boolean;
   isAdmin: boolean;
+  usesEscrow: boolean;
 }) {
   return (
     <div className="space-y-6">
@@ -47,7 +49,11 @@ export function DepositPanel({
         <p className="text-2xl font-bold text-navy">{formatUSD(depositAmount)}</p>
       </div>
 
-      {canReport && <ReportDepositForm transactionId={transactionId} defaultAmount={depositAmount} />}
+      {usesEscrow && (
+        <p className="text-sm text-slate-600">En esta transacción el abono se entrega al agente fiduciario. Consulta la pestaña Escrow.</p>
+      )}
+
+      {canReport && !usesEscrow && <ReportDepositForm transactionId={transactionId} defaultAmount={depositAmount} />}
 
       <div className="space-y-2">
         {deposits.length === 0 ? (

@@ -1,16 +1,6 @@
-import {
-  Document,
-  Packer,
-  Paragraph,
-  TextRun,
-  AlignmentType,
-  Table,
-  TableRow,
-  TableCell,
-  WidthType,
-  BorderStyle,
-} from "docx";
-import { formatDate, formatUSD } from "@/lib/utils";
+import { Document, Packer, Paragraph, TextRun } from "docx";
+import { clause, documentHeader, formatAmount, signatureTable, warningBox } from "@/lib/documents/shared";
+import { formatDate } from "@/lib/utils";
 
 export interface PromiseAgreementData {
   reference: string;
@@ -39,16 +29,6 @@ export interface PromiseAgreementData {
   generatedAt: Date;
 }
 
-function clause(title: string, body: string) {
-  return [
-    new Paragraph({
-      spacing: { before: 240, after: 80 },
-      children: [new TextRun({ text: title, bold: true })],
-    }),
-    new Paragraph({ text: body, spacing: { after: 120 } }),
-  ];
-}
-
 export function buildPromiseAgreementDocx(data: PromiseAgreementData): Promise<Buffer> {
   const obligations: string[] = [
     "Presentar paz y salvo municipal del impuesto de inmueble sobre la finca objeto de esta promesa.",
@@ -68,41 +48,14 @@ export function buildPromiseAgreementDocx(data: PromiseAgreementData): Promise<B
       {
         properties: {},
         children: [
-          new Paragraph({
-            alignment: AlignmentType.CENTER,
-            children: [
-              new TextRun({ text: "PROMESA DE COMPRAVENTA", bold: true, size: 32 }),
-            ],
+          ...documentHeader("PROMESA DE COMPRAVENTA", {
+            reference: data.reference,
+            detail: `Versión ${data.version}`,
+            generatedAt: data.generatedAt,
           }),
-          new Paragraph({
-            alignment: AlignmentType.CENTER,
-            spacing: { after: 60 },
-            children: [
-              new TextRun({ text: "República de Panamá", italics: true, size: 22 }),
-            ],
-          }),
-          new Paragraph({
-            alignment: AlignmentType.CENTER,
-            spacing: { after: 300 },
-            children: [
-              new TextRun({
-                text: `Referencia: ${data.reference}  ·  Versión ${data.version}  ·  Generado el ${formatDate(data.generatedAt)}`,
-                size: 18,
-                color: "666666",
-              }),
-            ],
-          }),
-          new Paragraph({
-            shading: { fill: "FEF3E2" },
-            spacing: { after: 300 },
-            children: [
-              new TextRun({
-                text: "DOCUMENTO BORRADOR — REQUIERE REVISIÓN LEGAL PROFESIONAL. Este documento es generado automáticamente a partir de información suministrada por las partes y no constituye asesoría legal. Debe ser revisado por un abogado idóneo antes de su firma.",
-                bold: true,
-                size: 18,
-              }),
-            ],
-          }),
+          warningBox(
+            "DOCUMENTO BORRADOR — REQUIERE REVISIÓN LEGAL PROFESIONAL. Este documento es generado automáticamente a partir de información suministrada por las partes y no constituye asesoría legal. Debe ser revisado por un abogado idóneo antes de su firma.",
+          ),
 
           ...clause(
             "PRIMERA: PARTES",
@@ -116,12 +69,12 @@ export function buildPromiseAgreementDocx(data: PromiseAgreementData): Promise<B
 
           ...clause(
             "TERCERA: PRECIO DE VENTA",
-            `El precio pactado de venta del inmueble es de ${formatUSD(data.purchasePrice)}, pagadero en los términos que las partes acuerden en esta promesa.`,
+            `El precio pactado de venta del inmueble es de ${formatAmount(data.purchasePrice)}, pagadero en los términos que las partes acuerden en esta promesa.`,
           ),
 
           ...clause(
             "CUARTA: ARRAS / ABONO",
-            `El COMPRADOR entregará al VENDEDOR, en concepto de arras sujetas a revisión legal, la suma de ${formatUSD(data.depositAmount)}, equivalente al ${data.depositPercentage}% del precio de venta, a más tardar el ${formatDate(data.depositDeadline)}. Esta plataforma no recibe ni custodia fondos; la confirmación del abono es únicamente un registro administrativo basado en la evidencia aportada por las partes.`,
+            `El COMPRADOR entregará al VENDEDOR, en concepto de arras sujetas a revisión legal, la suma de ${formatAmount(data.depositAmount)}, equivalente al ${data.depositPercentage}% del precio de venta, a más tardar el ${formatDate(data.depositDeadline)}. Esta plataforma no recibe ni custodia fondos; la confirmación del abono es únicamente un registro administrativo basado en la evidencia aportada por las partes.`,
           ),
 
           ...clause(
@@ -152,31 +105,10 @@ export function buildPromiseAgreementDocx(data: PromiseAgreementData): Promise<B
             "El presente documento es un borrador generado a partir de información suministrada por las partes dentro de la plataforma. No sustituye la revisión de un abogado idóneo en Panamá, ni implica verificación registral, notarial, tributaria o bancaria alguna. Las partes reconocen que los plazos y porcentajes aquí indicados son de naturaleza comercial y están sujetos a negociación y revisión legal antes de su firma.",
           ),
 
-          new Table({
-            width: { size: 100, type: WidthType.PERCENTAGE },
-            borders: {
-              top: { style: BorderStyle.SINGLE, size: 1, color: "CCCCCC" },
-              bottom: { style: BorderStyle.SINGLE, size: 1, color: "CCCCCC" },
-              left: { style: BorderStyle.SINGLE, size: 1, color: "CCCCCC" },
-              right: { style: BorderStyle.SINGLE, size: 1, color: "CCCCCC" },
-              insideHorizontal: { style: BorderStyle.SINGLE, size: 1, color: "CCCCCC" },
-              insideVertical: { style: BorderStyle.SINGLE, size: 1, color: "CCCCCC" },
-            },
-            rows: [
-              new TableRow({
-                children: [
-                  new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: "VENDEDOR", bold: true })] })] , margins: { top: 120, bottom: 360, left: 120, right: 120 }}),
-                  new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: "COMPRADOR", bold: true })] })] , margins: { top: 120, bottom: 360, left: 120, right: 120 }}),
-                ],
-              }),
-              new TableRow({
-                children: [
-                  new TableCell({ children: [new Paragraph(`Nombre: ${data.sellerName}`)], margins: { top: 120, bottom: 120, left: 120, right: 120 } }),
-                  new TableCell({ children: [new Paragraph(`Nombre: ${data.buyerName}`)], margins: { top: 120, bottom: 120, left: 120, right: 120 } }),
-                ],
-              }),
-            ],
-          }),
+          signatureTable([
+            { role: "VENDEDOR", name: data.sellerName },
+            { role: "COMPRADOR", name: data.buyerName },
+          ]),
         ],
       },
     ],

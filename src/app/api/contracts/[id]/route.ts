@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
+import { isPromiseWithheld } from "@/lib/escrow";
 import { prisma } from "@/lib/prisma";
 import { downloadResponse, extensionOf } from "@/lib/uploads";
 
@@ -10,7 +11,7 @@ export async function GET(req: Request, context: RouteContext<"/api/contracts/[i
 
   const contract = await prisma.contractVersion.findUnique({
     where: { id },
-    include: { transaction: true },
+    include: { transaction: { include: { escrow: true } } },
   });
   if (!contract) return new NextResponse("No encontrado", { status: 404 });
 
@@ -20,6 +21,9 @@ export async function GET(req: Request, context: RouteContext<"/api/contracts/[i
 
   const url = new URL(req.url);
   const wantSigned = url.searchParams.get("signed") === "1";
+  if (wantSigned && !isAdmin && isPromiseWithheld(contract.transaction.escrow)) {
+    return new NextResponse("La promesa firmada se entrega cuando el agente fiduciario reciba los fondos.", { status: 403 });
+  }
   const key = wantSigned ? contract.signedStorageKey : contract.storageKey;
   if (!key) return new NextResponse("No encontrado", { status: 404 });
 

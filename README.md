@@ -133,6 +133,12 @@ previos.
   acceso de la finca en e-Tax: se guarda cifrado con una llave derivada de
   `AUTH_SECRET` (si esta cambia, hay que registrar los NIT de nuevo) y cada
   consulta queda en auditoría.
+- **Escrow (simulado)** (`src/lib/escrow.ts`): un administrador registra a mano la
+  firma, la recepción de fondos por el agente fiduciario (2 días hábiles) y el KYC
+  (5 días hábiles). **No hay firma electrónica, banco ni verificación KYC reales, y
+  la plataforma no mueve fondos.** Si vence un plazo, la transacción se cancela con
+  su motivo la próxima vez que alguien abre el panel (`src/lib/escrow-expiry.ts`,
+  sin cron). Un hito que sí ocurrió a tiempo puede registrarse después y la reactiva.
 - **Documentos privados**: se almacenan fuera de `public/` y solo se sirven
   mediante rutas autenticadas y autorizadas (`/api/documents/[id]`,
   `/api/contracts/[id]`) que verifican la relación del usuario con la

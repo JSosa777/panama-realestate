@@ -31,6 +31,7 @@ export function ContractPanel({
   canEdit,
   defaultDepositPercentage,
   defaultDepositAmount,
+  signedWithheld,
 }: {
   transactionId: string;
   contracts: ContractRow[];
@@ -38,6 +39,8 @@ export function ContractPanel({
   canEdit: boolean;
   defaultDepositPercentage: number;
   defaultDepositAmount: number;
+  /** Escrow funds are still pending, so the parties cannot get the signed copy yet. */
+  signedWithheld: boolean;
 }) {
   const [genState, genAction] = useActionState(generateContractVersion, undefined);
   const { toast } = useToast();
@@ -94,7 +97,14 @@ export function ContractPanel({
           <p className="text-sm text-slate-500">Aún no se ha generado ninguna versión.</p>
         ) : (
           contracts.map((c) => (
-            <ContractVersionRow key={c.id} contract={c} transactionId={transactionId} isAdmin={isAdmin} isLatest={c.id === latest?.id} />
+            <ContractVersionRow
+              key={c.id}
+              contract={c}
+              transactionId={transactionId}
+              isAdmin={isAdmin}
+              isLatest={c.id === latest?.id}
+              signedWithheld={signedWithheld}
+            />
           ))
         )}
       </div>
@@ -107,11 +117,13 @@ function ContractVersionRow({
   transactionId,
   isAdmin,
   isLatest,
+  signedWithheld,
 }: {
   contract: ContractRow;
   transactionId: string;
   isAdmin: boolean;
   isLatest: boolean;
+  signedWithheld: boolean;
 }) {
   const [isPending, startTransition] = useTransition();
   const { toast } = useToast();
@@ -177,7 +189,12 @@ function ContractVersionRow({
         </form>
       )}
 
-      {contract.signedStorageKey && (
+      {contract.signedStorageKey && signedWithheld && (
+        <p className="mt-2 text-xs text-amber-700">
+          La copia firmada se entrega a las partes cuando el agente fiduciario reciba los fondos.
+        </p>
+      )}
+      {contract.signedStorageKey && (isAdmin || !signedWithheld) && (
         <a href={`/api/contracts/${contract.id}?signed=1`} target="_blank" rel="noreferrer" className="mt-2 inline-block text-xs text-teal hover:underline">
           Descargar copia firmada
         </a>
