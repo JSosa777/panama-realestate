@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { formatUSD, formatDate } from "@/lib/utils";
+import { isEmailConfigured } from "@/lib/email";
 import { TRANSACTION_STATUS_LABELS } from "@/lib/constants";
 import { StageProgress } from "@/components/transaction/stage-progress";
 import { DocumentsPanel } from "@/components/transaction/documents-panel";
@@ -95,6 +96,7 @@ export default async function TransactionDetailPage({ params }: PageProps<"/dash
           email={pendingInvitation.email}
           role={pendingInvitation.role}
           expiresAt={pendingInvitation.expiresAt}
+          emailEnabled={isEmailConfigured}
           expired={pendingInvitation.expiresAt < new Date()}
         />
       )}

@@ -19,8 +19,8 @@ notarial, bancaria ni verificación registral oficial. Ver la sección
 - **Documentos:** generación de DOCX con la librería `docx`
 - **Almacenamiento:** Vercel Blob privado en producción/preview; sistema de
   archivos local en desarrollo (`.private-storage/`, nunca servido públicamente)
-- **Correo:** abstracción de proveedor de correo con un proveedor de consola
-  para desarrollo local (no se requiere entrega real de correo)
+- **Correo:** Resend si existe `RESEND_API_KEY`; en caso contrario, un
+  proveedor de consola (no se requiere entrega real de correo)
 - **Pruebas:** Vitest (unitarias) y Playwright (end-to-end)
 
 ## Requisitos previos
@@ -154,10 +154,13 @@ borrador sujeto a revisión legal profesional.
   `ObjectStorage` en `src/lib/storage/index.ts`.
 - Los archivos están limitados a 4MB: pasan por Server Actions y Vercel rechaza
   peticiones de más de 4.5MB. Un límite mayor exige subida directa a Blob.
-- No se envían correos reales. Quien crea una transacción privada genera el
-  enlace de invitación en la propia transacción y lo comparte manualmente. En
-  desarrollo los correos se registran en consola; para enviarlos hay que
-  implementar `EmailProvider` en `src/lib/email/index.ts`.
+- Las invitaciones y notificaciones se envían por correo solo si existe
+  `RESEND_API_KEY`. El remitente es `EMAIL_FROM`, que debe pertenecer a un
+  dominio verificado en Resend; sin él se usa el remitente de pruebas de
+  Resend, que solo entrega al dueño de la cuenta. Un fallo de envío nunca
+  bloquea el flujo: siempre se puede generar y compartir el enlace de
+  invitación desde la transacción. No se escribe a dominios reservados como
+  `.local` (cuentas de demostración).
 - El límite de tasa de inicio de sesión/registro es en memoria (por proceso),
   adecuado para una sola instancia; una implementación multi-instancia
   necesitaría un almacén compartido (p. ej. Redis).

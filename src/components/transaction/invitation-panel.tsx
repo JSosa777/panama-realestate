@@ -14,14 +14,16 @@ export function InvitationPanel({
   role,
   expiresAt,
   expired,
+  emailEnabled,
 }: {
   transactionId: string;
   email: string;
   role: "BUYER" | "SELLER";
   expiresAt: Date;
   expired: boolean;
+  emailEnabled: boolean;
 }) {
-  const [link, setLink] = useState<{ url: string; expiresAt: Date } | null>(null);
+  const [link, setLink] = useState<{ url: string; expiresAt: Date; emailed: boolean } | null>(null);
   const [isPending, startTransition] = useTransition();
   const { toast } = useToast();
 
@@ -29,7 +31,7 @@ export function InvitationPanel({
     startTransition(async () => {
       const result = await createInvitationLink(transactionId);
       if (result.success && result.path && result.expiresAt) {
-        setLink({ url: `${window.location.origin}${result.path}`, expiresAt: result.expiresAt });
+        setLink({ url: `${window.location.origin}${result.path}`, expiresAt: result.expiresAt, emailed: !!result.emailed });
       } else {
         toast({ title: "Error", description: result.error, variant: "error" });
       }
@@ -50,8 +52,11 @@ export function InvitationPanel({
     <div className="space-y-3 rounded-md border border-amber/30 bg-amber-light p-4 text-sm text-amber-900">
       <p className="font-medium">Falta que la contraparte acepte la invitación</p>
       <p>
-        Invitaste a <strong>{email}</strong> como {role === "BUYER" ? "comprador" : "vendedor"}. La plataforma no
-        envía correos: genera el enlace y compártelo tú mismo. Solo funciona para una cuenta con ese correo.
+        Invitaste a <strong>{email}</strong> como {role === "BUYER" ? "comprador" : "vendedor"}.{" "}
+        {emailEnabled
+          ? "Si no le llega el correo de invitación, genera un enlace y compártelo tú mismo."
+          : "La plataforma no envía correos: genera el enlace y compártelo tú mismo."}{" "}
+        Solo funciona para una cuenta con ese correo.
       </p>
       {link ? (
         <>
@@ -65,6 +70,13 @@ export function InvitationPanel({
             />
             <Button type="button" variant="outline" onClick={handleCopy}><Copy /> Copiar</Button>
           </div>
+          {emailEnabled && (
+            <p>
+              {link.emailed
+                ? "También enviamos este enlace por correo."
+                : "No se pudo enviar por correo: comparte este enlace directamente."}
+            </p>
+          )}
           <p className="text-xs">
             Válido hasta el {formatDate(link.expiresAt)}. Guárdalo ahora: si sales de esta página tendrás que generar otro.
           </p>

@@ -7,6 +7,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { logAuditEvent, notifyUser } from "@/lib/audit";
 import { INVITATION_TTL_MS } from "@/lib/constants";
+import { sendInvitationEmail } from "@/lib/email/invitation";
 
 export interface AcceptResult {
   success: boolean;
@@ -96,6 +97,7 @@ export interface InvitationLinkResult {
   success: boolean;
   error?: string;
   path?: string;
+  emailed?: boolean;
   expiresAt?: Date;
 }
 
@@ -120,5 +122,14 @@ export async function createInvitationLink(transactionId: string): Promise<Invit
   if (count === 0) return { success: false, error: "La invitación ya fue aceptada." };
 
   await logAuditEvent({ actorId: session.user.id, transactionId, action: "INVITATION_LINK_CREATED" });
-  return { success: true, path: `/invitaciones/${token}`, expiresAt };
+  // The previous link just stopped working, so the invitee needs the new one by email too.
+  const emailed = await sendInvitationEmail({
+    inviterId: session.user.id,
+    inviterName: session.user.name,
+    to: invitation.email,
+    role: invitation.role,
+    reference: transaction.reference,
+    token,
+  });
+  return { success: true, path: `/invitaciones/${token}`, expiresAt, emailed };
 }

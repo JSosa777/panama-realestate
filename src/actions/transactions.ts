@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { logAuditEvent, notifyUser } from "@/lib/audit";
-import { sendEmailSafe } from "@/lib/email";
+import { sendInvitationEmail } from "@/lib/email/invitation";
 import { generateReference } from "@/lib/utils";
 import {
   startTransactionFromListingSchema,
@@ -17,6 +17,8 @@ export interface ActionResult {
   success: boolean;
   error?: string;
   transactionId?: string;
+  /** Private transactions only: whether the invitation was also sent by email. */
+  emailed?: boolean;
 }
 
 export async function startTransactionFromListing(
@@ -183,12 +185,15 @@ export async function createPrivateTransaction(
     metadata: { counterpartyEmail: data.counterpartyEmail, counterpartyRole: data.counterpartyRole },
   });
 
-  await sendEmailSafe({
+  const emailed = await sendInvitationEmail({
+    inviterId: session.user.id,
+    inviterName: session.user.name,
     to: data.counterpartyEmail,
-    subject: `Invitación a transacción inmobiliaria ${transaction.reference}`,
-    body: `Hola ${data.counterpartyName},\n\n${session.user.name} te invitó a participar en una transacción inmobiliaria privada (referencia ${transaction.reference}) como ${data.counterpartyRole === "BUYER" ? "comprador" : "vendedor"}.\n\nInicia sesión o regístrate con este correo (${data.counterpartyEmail}) y visita /invitaciones/${rawToken} para aceptar.\n\nEste es un enlace de un solo uso, válido por 7 días.`,
+    role: data.counterpartyRole,
+    reference: transaction.reference,
+    token: rawToken,
   });
 
   revalidatePath("/dashboard/transacciones");
-  return { success: true, transactionId: transaction.id };
+  return { success: true, transactionId: transaction.id, emailed };
 }

@@ -19,7 +19,9 @@ export function PrivateTransactionForm() {
 
   useEffect(() => {
     if (state?.success && state.transactionId) {
-      toast({ title: "Transacción creada", description: "Genera el enlace de invitación y compártelo con la contraparte.", variant: "success" });
+      toast({ title: "Transacción creada", description: state.emailed
+          ? "Enviamos la invitación por correo a la contraparte."
+          : "Genera el enlace de invitación y compártelo con la contraparte.", variant: "success" });
       router.push(`/dashboard/transacciones/${state.transactionId}`);
     }
   }, [state, router, toast]);
