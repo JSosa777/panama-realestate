@@ -1,10 +1,19 @@
 import { z } from "zod";
 import { PropertyType } from "@prisma/client";
 
+/** Usually four digits; some zones use a letter (e.g. 8A01). */
+export const codigoUbicacionSchema = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .regex(/^[0-9][0-9A-Z]{3,4}$/, "El código de ubicación debe tener 4 o 5 caracteres, por ejemplo 8001");
+
+const nitSchema = z.string().trim().max(100);
+
 export const propertyIdentificationSchema = z.object({
   fincaNumber: z.string().trim().min(1, "El número de finca es requerido").max(50),
-  propertyRuc: z.string().trim().max(50).optional().or(z.literal("")),
-  propertyNit: z.string().trim().max(50).optional().or(z.literal("")),
+  codigoUbicacion: codigoUbicacionSchema,
+  propertyNit: nitSchema.min(1, "El NIT de la propiedad es requerido"),
   province: z.string().trim().min(1, "La provincia es requerida"),
   district: z.string().trim().min(1, "El distrito es requerido"),
   corregimiento: z.string().trim().min(1, "El corregimiento es requerido"),
@@ -38,6 +47,14 @@ export const createPropertySchema = propertyIdentificationSchema
   .merge(propertyCharacteristicsSchema)
   .merge(propertyCommercialSchema)
   .merge(propertyVisibilitySchema);
+
+export const propertyTaxDataSchema = z.object({
+  propertyId: z.string().min(1),
+  codigoUbicacion: codigoUbicacionSchema,
+  rucDv: z.string().trim().regex(/^\d{1,2}$/, "El dígito verificador debe tener 1 o 2 números").or(z.literal("")),
+  /** Empty keeps the stored one. */
+  propertyNit: nitSchema,
+});
 
 export type CreatePropertyInput = z.infer<typeof createPropertySchema>;
 

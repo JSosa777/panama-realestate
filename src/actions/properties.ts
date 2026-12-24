@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireSession } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
-import { createPropertySchema } from "@/lib/validations/property";
+import { decryptSecret, encryptSecret } from "@/lib/secrets";
+import { createPropertySchema, propertyTaxDataSchema } from "@/lib/validations/property";
 import { logAuditEvent } from "@/lib/audit";
 
 export interface PropertyActionResult {
@@ -21,7 +22,7 @@ export async function createProperty(
 
   const parsed = createPropertySchema.safeParse({
     fincaNumber: formData.get("fincaNumber"),
-    propertyRuc: formData.get("propertyRuc") || "",
+    codigoUbicacion: formData.get("codigoUbicacion"),
     propertyNit: formData.get("propertyNit") || "",
     province: formData.get("province"),
     district: formData.get("district"),
@@ -48,17 +49,21 @@ export async function createProperty(
   }
   const data = parsed.data;
 
-  const existing = await prisma.property.findUnique({ where: { fincaNumber: data.fincaNumber } });
+  const existing = await prisma.property.findUnique({
+    where: {
+      fincaNumber_codigoUbicacion: { fincaNumber: data.fincaNumber, codigoUbicacion: data.codigoUbicacion },
+    },
+  });
   if (existing) {
-    return { success: false, error: "Ya existe una propiedad registrada con este número de finca." };
+    return { success: false, error: "Ya existe una propiedad registrada con este número de finca y código de ubicación." };
   }
 
   const property = await prisma.property.create({
     data: {
       ownerUserId: session.user.id,
       fincaNumber: data.fincaNumber,
-      propertyRuc: data.propertyRuc || null,
-      propertyNit: data.propertyNit || null,
+      codigoUbicacion: data.codigoUbicacion,
+      propertyNit: encryptSecret(data.propertyNit),
       province: data.province,
       district: data.district,
       corregimiento: data.corregimiento,
@@ -94,4 +99,61 @@ export async function createProperty(
   revalidatePath("/dashboard/propiedades");
   revalidatePath("/propiedades");
   redirect("/dashboard/propiedades");
+}
+
+/** Tax data belongs to whoever registered the property; administrators help with the lookup. */
+async function findTaxProperty(propertyId: string) {
+  const session = await requireSession();
+  const property = await prisma.property.findUnique({ where: { id: propertyId }, omit: { propertyNit: false } });
+  const allowed = property?.ownerUserId === session.user.id || session.user.role === "ADMIN";
+  return { session, property: allowed ? property : null };
+}
+
+export async function updatePropertyTaxData(
+  _prev: PropertyActionResult | undefined,
+  formData: FormData,
+): Promise<PropertyActionResult> {
+  const parsed = propertyTaxDataSchema.safeParse({
+    propertyId: formData.get("propertyId"),
+    codigoUbicacion: formData.get("codigoUbicacion"),
+    rucDv: formData.get("rucDv") || "",
+    propertyNit: formData.get("propertyNit") || "",
+  });
+  if (!parsed.success) return { success: false, error: parsed.error.issues[0]?.message ?? "Datos inválidos." };
+  const { propertyId, codigoUbicacion, rucDv, propertyNit } = parsed.data;
+
+  const { session, property } = await findTaxProperty(propertyId);
+  if (!property) return { success: false, error: "Propiedad no encontrada." };
+
+  const duplicate = await prisma.property.findFirst({
+    where: { fincaNumber: property.fincaNumber, codigoUbicacion, id: { not: property.id } },
+  });
+  if (duplicate) {
+    return { success: false, error: "Ya existe una propiedad registrada con este número de finca y código de ubicación." };
+  }
+
+  await prisma.property.update({
+    where: { id: property.id },
+    data: { codigoUbicacion, rucDv: rucDv || null, ...(propertyNit ? { propertyNit: encryptSecret(propertyNit) } : {}) },
+  });
+  await logAuditEvent({
+    actorId: session.user.id,
+    action: "PROPERTY_TAX_DATA_UPDATED",
+    metadata: { propertyId, codigoUbicacion, rucDv, nitChanged: !!propertyNit },
+  });
+
+  revalidatePath(`/dashboard/propiedades/${propertyId}`);
+  return { success: true };
+}
+
+/** Every reveal is logged: the NIT gives access to the property's e-Tax account. */
+export async function revealPropertyNit(propertyId: string): Promise<{ nit?: string; error?: string }> {
+  const { session, property } = await findTaxProperty(propertyId);
+  if (!property?.propertyNit) return { error: "No hay un NIT registrado." };
+
+  const nit = decryptSecret(property.propertyNit);
+  if (nit === null) return { error: "No se pudo leer el NIT guardado. Regístralo de nuevo." };
+
+  await logAuditEvent({ actorId: session.user.id, action: "PROPERTY_NIT_VIEWED", metadata: { propertyId } });
+  return { nit };
 }

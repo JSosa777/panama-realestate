@@ -10,7 +10,9 @@ import { SubmitButton } from "@/components/forms/submit-button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent } from "@/components/ui/card";
 import { PROVINCES, PROPERTY_TYPE_LABELS } from "@/lib/constants";
+import { assembleRuc } from "@/lib/ruc";
 import { cn } from "@/lib/utils";
+import { codigoUbicacionSchema } from "@/lib/validations/property";
 
 const STEPS = [
   "Identificación",
@@ -25,7 +27,7 @@ export function PropertyWizard() {
   const [step, setStep] = useState(0);
   const [form, setForm] = useState({
     fincaNumber: "",
-    propertyRuc: "",
+    codigoUbicacion: "",
     propertyNit: "",
     province: "",
     district: "",
@@ -50,8 +52,11 @@ export function PropertyWizard() {
     setForm((f) => ({ ...f, [key]: value }));
   }
 
+  const isIdentified =
+    form.fincaNumber.trim() && codigoUbicacionSchema.safeParse(form.codigoUbicacion).success && form.propertyNit.trim();
+
   const canNext = (() => {
-    if (step === 0) return form.fincaNumber && form.province && form.district && form.corregimiento && form.address;
+    if (step === 0) return isIdentified && form.province && form.district && form.corregimiento && form.address;
     if (step === 1) return !!form.propertyType;
     if (step === 2) return form.title.length >= 5 && Number(form.askingPrice) > 0;
     return true;
@@ -88,10 +93,19 @@ export function PropertyWizard() {
 
             {step === 0 && (
               <div className="space-y-4">
-                <Field label="Número de finca (folio real)" value={form.fincaNumber} onChange={(v) => update("fincaNumber", v)} required />
-                <div className="grid grid-cols-2 gap-4">
-                  <Field label="RUC de la propiedad (opcional)" value={form.propertyRuc} onChange={(v) => update("propertyRuc", v)} />
-                  <Field label="NIT de la propiedad (opcional)" value={form.propertyNit} onChange={(v) => update("propertyNit", v)} />
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field label="Número de finca (folio real)" value={form.fincaNumber} onChange={(v) => update("fincaNumber", v)} required />
+                  <Field label="Código de ubicación" value={form.codigoUbicacion} onChange={(v) => update("codigoUbicacion", v.toUpperCase())} placeholder="Ej. 8001" maxLength={5} required />
+                </div>
+                <p className="text-xs text-slate-500">
+                  El código de ubicación (4 o 5 caracteres) distingue fincas con el mismo número en distintas zonas del país.
+                </p>
+                <div className="space-y-1.5">
+                  <Field label="NIT de la propiedad" type="password" autoComplete="new-password" value={form.propertyNit} onChange={(v) => update("propertyNit", v)} maxLength={100} required />
+                  <p className="text-xs text-slate-500">
+                    Es la clave de acceso de la finca en e-Tax 2.0 de la DGI y permite consultar su estado tributario. Se
+                    guarda cifrada; solo tú y los administradores de la plataforma pueden verla.
+                  </p>
                 </div>
                 <div className="grid grid-cols-3 gap-4">
                   <div className="space-y-1.5">
@@ -187,6 +201,8 @@ export function PropertyWizard() {
             {step === 4 && (
               <div className="space-y-2 text-sm text-slate-600">
                 <p><strong>Número de finca (folio real):</strong> {form.fincaNumber}</p>
+                <p><strong>Código de ubicación:</strong> {form.codigoUbicacion}</p>
+                <p><strong>RUC de la finca:</strong> {assembleRuc(form)} (falta el dígito verificador)</p>
                 <p><strong>Ubicación:</strong> {form.address}, {form.corregimiento}, {form.district}, {form.province}</p>
                 <p><strong>Tipo:</strong> {PROPERTY_TYPE_LABELS[form.propertyType]}</p>
                 <p><strong>Título:</strong> {form.title}</p>
@@ -232,19 +248,18 @@ function Field({
   value,
   onChange,
   type = "text",
-  required,
+  ...inputProps
 }: {
   label: string;
   value: string;
   onChange: (v: string) => void;
   type?: string;
-  required?: boolean;
-}) {
+} & Pick<React.ComponentProps<typeof Input>, "required" | "placeholder" | "maxLength" | "autoComplete">) {
   const id = slugifyLabel(label);
   return (
     <div className="space-y-1.5">
       <Label htmlFor={id}>{label}</Label>
-      <Input id={id} type={type} value={value} onChange={(e) => onChange(e.target.value)} required={required} />
+      <Input id={id} type={type} value={value} onChange={(e) => onChange(e.target.value)} {...inputProps} />
     </div>
   );
 }

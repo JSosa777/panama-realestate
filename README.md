@@ -127,6 +127,12 @@ previos.
   proyecta desde el plazo de la CPP. La pestaña "Cierre" reúne la cita en la
   notaría, los originales que lleva cada parte y el representante que custodia
   la escritura y gestiona banco y Registro Público.
+- **Identificación fiscal** (`src/lib/ruc.ts`): una finca se identifica por su número
+  más el código de ubicación, y ambos forman su RUC. El dígito verificador y el
+  estado tributario se consultan a mano en e-Tax de la DGI. El NIT es la clave de
+  acceso de la finca en e-Tax: se guarda cifrado con una llave derivada de
+  `AUTH_SECRET` (si esta cambia, hay que registrar los NIT de nuevo) y cada
+  consulta queda en auditoría.
 - **Documentos privados**: se almacenan fuera de `public/` y solo se sirven
   mediante rutas autenticadas y autorizadas (`/api/documents/[id]`,
   `/api/contracts/[id]`) que verifican la relación del usuario con la

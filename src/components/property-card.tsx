@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { formatUSD } from "@/lib/utils";
 import { PROPERTY_TYPE_LABELS } from "@/lib/constants";
 
-export function PropertyCard({ listing }: { listing: Listing & { property: Property } }) {
+export function PropertyCard({ listing }: { listing: Listing & { property: Omit<Property, "propertyNit"> } }) {
   const { property } = listing;
   return (
     <Link href={`/propiedades/${listing.id}`}>

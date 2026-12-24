@@ -47,7 +47,9 @@ export default async function MyPropertiesPage() {
               {properties.map((p) => (
                 <TableRow key={p.id}>
                   <TableCell>
-                    <p className="font-medium text-navy">{p.listing?.title ?? p.address}</p>
+                    <Link href={`/dashboard/propiedades/${p.id}`} className="font-medium text-navy hover:underline">
+                      {p.listing?.title ?? p.address}
+                    </Link>
                     <p className="text-xs text-slate-500">Finca {p.fincaNumber} · {p.district}, {p.province}</p>
                   </TableCell>
                   <TableCell>{PROPERTY_TYPE_LABELS[p.propertyType]}</TableCell>

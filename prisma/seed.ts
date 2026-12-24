@@ -35,6 +35,8 @@ async function main() {
   type SeedListing = {
     owner: string;
     fincaNumber: string;
+    /** Fictitious, like the rest of the demo data. */
+    codigoUbicacion: string;
     province: string;
     district: string;
     corregimiento: string;
@@ -57,6 +59,7 @@ async function main() {
     {
       owner: seller1.id,
       fincaNumber: "100234",
+      codigoUbicacion: "8001",
       province: "Panamá",
       district: "Panamá",
       corregimiento: "Bella Vista",
@@ -81,6 +84,7 @@ async function main() {
     {
       owner: seller1.id,
       fincaNumber: "100987",
+      codigoUbicacion: "8002",
       province: "Panamá Oeste",
       district: "Arraiján",
       corregimiento: "Vista Alegre",
@@ -103,6 +107,7 @@ async function main() {
     {
       owner: seller2.id,
       fincaNumber: "200456",
+      codigoUbicacion: "8003",
       province: "Panamá",
       district: "San Miguelito",
       corregimiento: "Belisario Porras",
@@ -120,6 +125,7 @@ async function main() {
     {
       owner: seller2.id,
       fincaNumber: "200789",
+      codigoUbicacion: "4001",
       province: "Chiriquí",
       district: "David",
       corregimiento: "David",
@@ -138,6 +144,7 @@ async function main() {
     {
       owner: seller1.id,
       fincaNumber: "100555",
+      codigoUbicacion: "2001",
       province: "Coclé",
       district: "Antón",
       corregimiento: "El Chirú",
@@ -155,6 +162,7 @@ async function main() {
     {
       owner: seller2.id,
       fincaNumber: "200321",
+      codigoUbicacion: "8004",
       province: "Panamá",
       district: "Panamá",
       corregimiento: "Parque Lefevre",
@@ -178,11 +186,12 @@ async function main() {
   const createdProperties = [];
   for (const l of listingsData) {
     const property = await prisma.property.upsert({
-      where: { fincaNumber: l.fincaNumber },
+      where: { fincaNumber_codigoUbicacion: { fincaNumber: l.fincaNumber, codigoUbicacion: l.codigoUbicacion } },
       update: { photos: l.photos },
       create: {
         ownerUserId: l.owner,
         fincaNumber: l.fincaNumber,
+        codigoUbicacion: l.codigoUbicacion,
         province: l.province,
         district: l.district,
         corregimiento: l.corregimiento,
@@ -219,11 +228,12 @@ async function main() {
 
   // Private (unlisted) property, used for one private transaction.
   const privateProperty = await prisma.property.upsert({
-    where: { fincaNumber: "900111" },
+    where: { fincaNumber_codigoUbicacion: { fincaNumber: "900111", codigoUbicacion: "9001" } },
     update: {},
     create: {
       ownerUserId: seller1.id,
       fincaNumber: "900111",
+      codigoUbicacion: "9001",
       province: "Veraguas",
       district: "Santiago",
       corregimiento: "Santiago",

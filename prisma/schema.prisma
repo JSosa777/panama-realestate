@@ -202,8 +202,14 @@ model Property {
   id                String       @id @default(cuid())
   ownerUserId       String
   /// Also known as "folio real": the same registry number, not a second identifier.
-  fincaNumber       String       @unique
-  propertyRuc       String?
+  /// Only unique together with codigoUbicacion.
+  fincaNumber       String
+  /// Registry location code. Null only on properties created before it was collected.
+  codigoUbicacion   String?
+  /// Verification digit DGI assigns to the RUC (see lib/ruc.ts). Looked up by hand.
+  rucDv             String?
+  /// The property's DGI e-Tax access key: encrypted (lib/secrets.ts) and omitted from every
+  /// query by default (lib/prisma.ts).
   propertyNit       String?
   province          String
   district          String
@@ -229,6 +235,7 @@ model Property {
   listing      Listing?
   transactions Transaction[]
 
+  @@unique([fincaNumber, codigoUbicacion])
   @@index([ownerUserId])
   @@index([province, district])
 }

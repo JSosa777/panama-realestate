@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { DocumentType } from "@prisma/client";
+import { codigoUbicacionSchema } from "@/lib/validations/property";
 
 export const startTransactionFromListingSchema = z.object({
   propertyId: z.string().min(1),
@@ -14,6 +15,7 @@ export const startTransactionFromListingSchema = z.object({
 
 export const privateTransactionSchema = z.object({
   fincaNumber: z.string().trim().min(1, "El número de finca es requerido").max(50),
+  codigoUbicacion: codigoUbicacionSchema,
   province: z.string().trim().min(1),
   district: z.string().trim().min(1),
   corregimiento: z.string().trim().min(1),

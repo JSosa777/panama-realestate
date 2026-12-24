@@ -2,7 +2,7 @@ import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 
 const globalForPrisma = globalThis as unknown as {
-  prisma: PrismaClient | undefined;
+  prisma: ReturnType<typeof createPrismaClient> | undefined;
 };
 
 function createPrismaClient() {
@@ -11,6 +11,8 @@ function createPrismaClient() {
   });
   return new PrismaClient({
     adapter,
+    // An access key to DGI e-Tax: only code that asks for it by name may load it.
+    omit: { property: { propertyNit: true } },
     log: process.env.NODE_ENV === "development" ? ["error", "warn"] : ["error"],
   });
 }

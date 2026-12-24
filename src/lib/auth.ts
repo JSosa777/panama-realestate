@@ -4,7 +4,7 @@ import { PrismaAdapter } from "@auth/prisma-adapter";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { rateLimit } from "@/lib/rate-limit";
-import type { UserRole, UserStatus } from "@prisma/client";
+import type { PrismaClient, UserRole, UserStatus } from "@prisma/client";
 
 declare module "next-auth" {
   interface Session {
@@ -29,7 +29,7 @@ declare module "@auth/core/jwt" {
 }
 
 export const { handlers, signIn, signOut, auth } = NextAuth({
-  adapter: PrismaAdapter(prisma),
+  adapter: PrismaAdapter(prisma as unknown as PrismaClient),
   session: { strategy: "jwt" },
   pages: {
     signIn: "/iniciar-sesion",

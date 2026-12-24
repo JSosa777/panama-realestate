@@ -24,7 +24,7 @@ import { InvitationPanel } from "@/components/transaction/invitation-panel";
 export default async function TransactionDetailPage({ params, searchParams }: PageProps<"/dashboard/transacciones/[id]">) {
   const { id } = await params;
   const { tab } = await searchParams;
-  const { transaction, isBuyer, isSeller, isAdmin, actors } = await loadAuthorizedTransaction(id);
+  const { session, transaction, isBuyer, isSeller, isAdmin, actors } = await loadAuthorizedTransaction(id);
 
   const requiredTypes = requiredDocumentTypes(transaction);
   const transitions = availableTransitions(transaction.status, actors);
@@ -83,6 +83,14 @@ export default async function TransactionDetailPage({ params, searchParams }: Pa
               <p className="text-sm text-slate-500">
                 {transaction.property.district}, {transaction.property.province}
               </p>
+              {(isAdmin || transaction.property.ownerUserId === session.user.id) && (
+                <Link
+                  href={`/dashboard/propiedades/${transaction.propertyId}`}
+                  className="mt-1 inline-block text-xs text-teal hover:underline"
+                >
+                  Datos fiscales de la finca (RUC, NIT)
+                </Link>
+              )}
             </div>
             <div className="text-right">
               <p className="text-2xl font-bold text-teal">{formatUSD(transaction.purchasePrice.toString())}</p>

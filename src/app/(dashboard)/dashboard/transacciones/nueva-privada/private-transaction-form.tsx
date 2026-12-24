@@ -36,6 +36,10 @@ export function PrivateTransactionForm() {
             <Input id="fincaNumber" name="fincaNumber" required maxLength={50} />
           </div>
           <div className="space-y-1.5">
+            <Label htmlFor="codigoUbicacion">Código de ubicación</Label>
+            <Input id="codigoUbicacion" name="codigoUbicacion" required maxLength={5} placeholder="Ej. 8001" />
+          </div>
+          <div className="space-y-1.5">
             <Label htmlFor="province">Provincia</Label>
             <Select name="province" required>
               <SelectTrigger id="province"><SelectValue placeholder="Selecciona" /></SelectTrigger>

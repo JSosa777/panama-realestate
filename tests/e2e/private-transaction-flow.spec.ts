@@ -14,6 +14,7 @@ test("un usuario inicia una transacción privada sobre una propiedad no listada 
   const unique = Date.now();
   const invitedEmail = `contraparte-${unique}@test.local`;
   await page.getByLabel("Número de finca (folio real)").fill(`E2E-PRIV-${unique}`);
+  await page.getByLabel("Código de ubicación").fill("9001");
   await page.getByLabel("Provincia").click();
   await page.getByRole("option", { name: "Veraguas" }).click();
   await page.locator("#district").fill("Santiago");

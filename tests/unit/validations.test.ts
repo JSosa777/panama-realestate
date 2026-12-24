@@ -31,6 +31,7 @@ describe("loginSchema", () => {
 describe("privateTransactionSchema", () => {
   const valid = {
     fincaNumber: "100001",
+    codigoUbicacion: "8001",
     province: "Panamá",
     district: "Panamá",
     corregimiento: "Bella Vista",
@@ -63,19 +64,29 @@ describe("privateTransactionSchema", () => {
 });
 
 describe("createPropertySchema", () => {
-  it("rejects a non-positive asking price", () => {
-    const result = createPropertySchema.safeParse({
-      fincaNumber: "100001",
-      province: "Panamá",
-      district: "Panamá",
-      corregimiento: "Bella Vista",
-      address: "Calle 1",
-      propertyType: "CASA",
-      title: "Casa de prueba",
-      askingPrice: 0,
-      photos: [],
-      visibility: "PUBLICA",
-    });
-    expect(result.success).toBe(false);
+  const valid = {
+    fincaNumber: "100001",
+    codigoUbicacion: "8a01",
+    propertyNit: "clave",
+    province: "Panamá",
+    district: "Panamá",
+    corregimiento: "Bella Vista",
+    address: "Calle 1",
+    propertyType: "CASA",
+    title: "Casa de prueba",
+    askingPrice: 1000,
+    photos: [],
+    visibility: "PUBLICA",
+  };
+
+  it("accepts a valid property and normalizes the location code", () => {
+    expect(createPropertySchema.parse(valid).codigoUbicacion).toBe("8A01");
   });
+
+  it.each([{ askingPrice: 0 }, { propertyNit: " " }, { codigoUbicacion: "" }, { codigoUbicacion: "80" }])(
+    "rejects %o",
+    (change) => {
+      expect(createPropertySchema.safeParse({ ...valid, ...change }).success).toBe(false);
+    },
+  );
 });
