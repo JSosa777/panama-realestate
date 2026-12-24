@@ -1,6 +1,11 @@
+import Link from "next/link";
 import { Search, FileText, CheckCircle2, ShieldAlert } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { auth } from "@/lib/auth";
 
-export default function ComoFuncionaPage() {
+export default async function ComoFuncionaPage() {
+  const session = await auth();
+
   return (
     <div className="mx-auto max-w-4xl px-4 py-16 sm:px-6 lg:px-8">
       <h1 className="text-3xl font-bold text-navy">Cómo funciona</h1>
@@ -49,6 +54,19 @@ export default function ComoFuncionaPage() {
           </ul>
         </div>
       </div>
+
+      <section className="mt-12 rounded-lg bg-navy px-6 py-10 text-center">
+        <h2 className="text-2xl font-semibold text-white">¿Listo para empezar?</h2>
+        <p className="mt-2 text-white/70">Explorar propiedades es libre. Para comprar o vender necesitas una cuenta.</p>
+        <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
+          <Button size="lg" variant="teal" asChild>
+            <Link href="/propiedades">Explorar propiedades</Link>
+          </Button>
+          <Button size="lg" variant="secondary" asChild>
+            {session?.user ? <Link href="/dashboard">Ir a mi panel</Link> : <Link href="/registro">Crear una cuenta</Link>}
+          </Button>
+        </div>
+      </section>
     </div>
   );
 }
