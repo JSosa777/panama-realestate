@@ -1,9 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireSession, loadAuthorizedTransaction } from "@/lib/access";
+import { loadAuthorizedTransaction } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
 import { storage, buildStorageKey } from "@/lib/storage";
+import { storeUpload } from "@/lib/uploads";
 import { buildPromiseAgreementDocx } from "@/lib/documents/promise-agreement";
 import { logAuditEvent, notifyUser } from "@/lib/audit";
 import { contractVariablesSchema } from "@/lib/validations/transaction";
@@ -68,7 +69,12 @@ export async function generateContractVersion(
   });
 
   const storageKey = buildStorageKey(`transactions/${transaction.id}/contracts`, `promesa-v${nextVersion}.docx`);
-  await storage.putObject(storageKey, docxBuffer);
+  try {
+    await storage.putObject(storageKey, docxBuffer);
+  } catch (err) {
+    console.error("Error guardando promesa:", err);
+    return { success: false, error: "No se pudo guardar el documento. Intenta de nuevo en unos minutos." };
+  }
 
   await prisma.contractVersion.create({
     data: {
@@ -103,20 +109,36 @@ export async function generateContractVersion(
   return { success: true };
 }
 
-export async function submitContractForReview(transactionId: string, contractVersionId: string) {
+export async function submitContractForReview(
+  transactionId: string,
+  contractVersionId: string,
+): Promise<ContractActionResult> {
   const { session, transaction, isBuyer, isSeller, isAdmin } = await loadAuthorizedTransaction(transactionId);
-  if (!isBuyer && !isSeller && !isAdmin) throw new Error("No autorizado");
+  if (!isBuyer && !isSeller && !isAdmin) return { success: false, error: "No autorizado." };
+
+  const contract = transaction.contracts.find((c) => c.id === contractVersionId);
+  if (contract?.status !== "BORRADOR") return { success: false, error: "Esta versión no se puede enviar a revisión." };
+  // A new draft may also replace a version already under review or approved, but never a signed one.
+  if (!["CONTRACT_DRAFT", "CONTRACT_REVIEW", "CONTRACT_APPROVED"].includes(transaction.status)) {
+    return { success: false, error: "La transacción no está en la etapa de promesa de compraventa." };
+  }
 
   await prisma.contractVersion.update({ where: { id: contractVersionId }, data: { status: "EN_REVISION" } });
   await prisma.transaction.update({ where: { id: transaction.id }, data: { status: "CONTRACT_REVIEW" } });
 
   await logAuditEvent({ actorId: session.user.id, transactionId: transaction.id, action: "CONTRACT_SUBMITTED_FOR_REVIEW" });
   revalidatePath(`/dashboard/transacciones/${transaction.id}`);
+  return { success: true };
 }
 
-export async function approveContract(transactionId: string, contractVersionId: string) {
-  const session = await requireSession();
-  if (session.user.role !== "ADMIN") throw new Error("Solo un administrador puede aprobar la promesa.");
+export async function approveContract(transactionId: string, contractVersionId: string): Promise<ContractActionResult> {
+  const { session, transaction, isAdmin } = await loadAuthorizedTransaction(transactionId);
+  if (!isAdmin) return { success: false, error: "Solo un administrador puede aprobar la promesa." };
+
+  const contract = transaction.contracts.find((c) => c.id === contractVersionId);
+  if (contract?.status !== "EN_REVISION" || !["CONTRACT_REVIEW", "CONTRACT_APPROVED"].includes(transaction.status)) {
+    return { success: false, error: "Esta versión no está en revisión." };
+  }
 
   await prisma.contractVersion.update({ where: { id: contractVersionId }, data: { status: "APROBADO" } });
   const tx = await prisma.transaction.update({ where: { id: transactionId }, data: { status: "CONTRACT_APPROVED" } });
@@ -125,6 +147,7 @@ export async function approveContract(transactionId: string, contractVersionId: 
   await notifyUser({ userId: tx.buyerId, transactionId, title: "Promesa aprobada", message: "La promesa de compraventa fue aprobada por un administrador." });
   await notifyUser({ userId: tx.sellerId, transactionId, title: "Promesa aprobada", message: "La promesa de compraventa fue aprobada por un administrador." });
   revalidatePath(`/dashboard/transacciones/${transactionId}`);
+  return { success: true };
 }
 
 export async function uploadSignedContract(
@@ -138,16 +161,20 @@ export async function uploadSignedContract(
     return { success: false, error: "Falta el archivo firmado." };
   }
 
-  const session = await requireSession();
-  if (session.user.role !== "ADMIN") return { success: false, error: "Solo un administrador puede registrar la promesa firmada." };
+  const { session, transaction, isAdmin } = await loadAuthorizedTransaction(transactionId);
+  if (!isAdmin) return { success: false, error: "Solo un administrador puede registrar la promesa firmada." };
 
-  const buffer = Buffer.from(await file.arrayBuffer());
-  const storageKey = buildStorageKey(`transactions/${transactionId}/contracts/signed`, file.name);
-  await storage.putObject(storageKey, buffer);
+  const contract = transaction.contracts.find((c) => c.id === contractVersionId);
+  if (contract?.status !== "APROBADO" || !["CONTRACT_APPROVED", "CONTRACT_SIGNED"].includes(transaction.status)) {
+    return { success: false, error: "Solo se puede registrar la firma de una promesa aprobada." };
+  }
+
+  const upload = await storeUpload(`transactions/${transactionId}/contracts/signed`, file);
+  if (upload.error !== undefined) return { success: false, error: upload.error };
 
   await prisma.contractVersion.update({
     where: { id: contractVersionId },
-    data: { status: "FIRMADO", signedStorageKey: storageKey },
+    data: { status: "FIRMADO", signedStorageKey: upload.key },
   });
   await prisma.transaction.update({ where: { id: transactionId }, data: { status: "CONTRACT_SIGNED" } });
 

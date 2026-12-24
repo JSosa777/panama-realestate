@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { FileInput } from "@/components/forms/file-input";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { useToast } from "@/components/ui/toast";
 import { formatUSD, formatDateTime } from "@/lib/utils";
@@ -78,7 +79,7 @@ function ReportDepositForm({ transactionId, defaultAmount }: { transactionId: st
       </div>
       <div className="space-y-1.5">
         <Label htmlFor="file">Evidencia de pago (opcional)</Label>
-        <input id="file" type="file" name="file" accept=".pdf,.jpg,.jpeg,.png" className="text-xs" />
+        <FileInput id="file" name="file" accept=".pdf,.jpg,.jpeg,.png" className="text-xs" />
       </div>
       <SubmitButton size="sm">Reportar abono</SubmitButton>
     </form>
@@ -91,6 +92,7 @@ function DepositRowItem({ deposit, isAdmin }: { deposit: DepositRow; isAdmin: bo
 
   useEffect(() => {
     if (state?.success) toast({ title: "Decisión registrada", variant: "success" });
+    if (state?.error) toast({ title: "Error", description: state.error, variant: "error" });
   }, [state, toast]);
 
   const variant = deposit.status === "CONFIRMADO" ? "teal" : deposit.status === "RECHAZADO" ? "red" : "amber";
@@ -102,6 +104,11 @@ function DepositRowItem({ deposit, isAdmin }: { deposit: DepositRow; isAdmin: bo
         <div>
           <p className="text-sm font-medium text-navy">{formatUSD(String(deposit.amount))}</p>
           <p className="text-xs text-slate-500">{formatDateTime(deposit.createdAt)}</p>
+          {deposit.evidenceKey && (
+            <a href={`/api/deposits/${deposit.id}`} target="_blank" rel="noreferrer" className="text-xs text-teal hover:underline">
+              Descargar comprobante
+            </a>
+          )}
           {deposit.rejectionNote && <p className="text-xs text-red mt-1">Motivo: {deposit.rejectionNote}</p>}
         </div>
         <Badge variant={variant}>{DEPOSIT_STATUS_LABELS[deposit.status]}</Badge>

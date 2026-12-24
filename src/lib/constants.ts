@@ -102,6 +102,21 @@ export const DOCUMENT_STATUS_LABELS: Record<string, string> = {
   RECHAZADO: "Rechazado",
 };
 
+export const CONTRACT_STATUS_LABELS: Record<string, string> = {
+  BORRADOR: "Borrador",
+  EN_REVISION: "En revisión",
+  APROBADO: "Aprobada",
+  FIRMADO: "Firmada",
+};
+
+export const USER_ROLE_LABELS: Record<string, string> = {
+  BUYER: "Comprador",
+  SELLER: "Vendedor",
+  ADMIN: "Administrador",
+};
+
+export const DEMO_EMAIL_DOMAIN = "@demo.panama-inmuebles.local";
+
 export const DEPOSIT_STATUS_LABELS: Record<string, string> = {
   PENDIENTE: "Pendiente",
   REPORTADO: "Reportado por comprador",
@@ -125,8 +140,11 @@ export const TASK_PRIORITY_LABELS: Record<string, string> = {
 
 export const DEFAULT_DEPOSIT_PERCENTAGE = 10;
 export const DEFAULT_CPP_DEADLINE_DAYS = 90;
+export const INVITATION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
-export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // 10MB
+/** Vercel Functions reject request bodies over 4.5MB; keep in sync with next.config.ts. */
+export const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
+export const MAX_UPLOAD_LABEL = "4MB";
 export const ALLOWED_UPLOAD_MIME_TYPES = [
   "application/pdf",
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",

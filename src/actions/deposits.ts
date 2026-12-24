@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireSession, loadAuthorizedTransaction } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
-import { storage, buildStorageKey } from "@/lib/storage";
+import { storeUpload } from "@/lib/uploads";
 import { logAuditEvent, notifyUser } from "@/lib/audit";
 import { confirmDepositSchema } from "@/lib/validations/transaction";
 
@@ -27,9 +27,9 @@ export async function reportDeposit(
 
   let evidenceKey: string | undefined;
   if (file && file.size > 0) {
-    const buffer = Buffer.from(await file.arrayBuffer());
-    evidenceKey = buildStorageKey(`transactions/${transaction.id}/deposits`, file.name);
-    await storage.putObject(evidenceKey, buffer);
+    const upload = await storeUpload(`transactions/${transaction.id}/deposits`, file);
+    if (upload.error !== undefined) return { success: false, error: upload.error };
+    evidenceKey = upload.key;
   }
 
   await prisma.depositRecord.create({
@@ -67,6 +67,12 @@ export async function confirmDeposit(
   const session = await requireSession();
   if (session.user.role !== "ADMIN") return { success: false, error: "Solo un administrador puede confirmar un abono." };
 
+  const existing = await prisma.depositRecord.findUnique({ where: { id: parsed.data.depositId } });
+  if (!existing) return { success: false, error: "Abono no encontrado." };
+  if (existing.status === "CONFIRMADO" || existing.status === "RECHAZADO") {
+    return { success: false, error: "Este abono ya fue revisado." };
+  }
+
   const deposit = await prisma.depositRecord.update({
     where: { id: parsed.data.depositId },
     data: {
@@ -78,7 +84,8 @@ export async function confirmDeposit(
     include: { transaction: true },
   });
 
-  if (parsed.data.decision === "CONFIRMADO") {
+  // Confirming a late or duplicate deposit must not drag a later-stage transaction backwards.
+  if (parsed.data.decision === "CONFIRMADO" && ["CONTRACT_SIGNED", "DEPOSIT_PENDING"].includes(deposit.transaction.status)) {
     await prisma.transaction.update({ where: { id: deposit.transactionId }, data: { status: "DEPOSIT_CONFIRMED" } });
   }
 

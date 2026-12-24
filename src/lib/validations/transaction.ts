@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { DocumentType } from "@prisma/client";
 
 export const startTransactionFromListingSchema = z.object({
   propertyId: z.string().min(1),
@@ -39,7 +40,7 @@ export const acceptInvitationSchema = z.object({
 
 export const uploadDocumentSchema = z.object({
   transactionId: z.string().min(1),
-  documentType: z.string().min(1),
+  documentType: z.enum(DocumentType),
 });
 
 export const reviewDocumentSchema = z.object({

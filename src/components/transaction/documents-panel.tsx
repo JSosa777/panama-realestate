@@ -8,10 +8,11 @@ import { Badge } from "@/components/ui/badge";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogClose,
 } from "@/components/ui/dialog";
+import { FileInput } from "@/components/forms/file-input";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { useToast } from "@/components/ui/toast";
 import { formatDateTime } from "@/lib/utils";
-import { DOCUMENT_TYPE_LABELS, DOCUMENT_STATUS_LABELS } from "@/lib/constants";
+import { DOCUMENT_TYPE_LABELS, DOCUMENT_STATUS_LABELS, MAX_UPLOAD_LABEL } from "@/lib/constants";
 import type { DocumentType, DocumentStatus } from "@prisma/client";
 
 interface DocRow {
@@ -50,7 +51,7 @@ export function DocumentsPanel({
         const rows = (docsByType.get(type) ?? []).sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
         const latest = rows[0];
         return (
-          <div key={type} className="flex items-center justify-between rounded-md border border-border p-3">
+          <div key={type} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border p-3">
             <div className="flex items-center gap-3">
               <FileText className="h-5 w-5 text-slate-400" />
               <div>
@@ -64,12 +65,14 @@ export function DocumentsPanel({
                 )}
               </div>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="ml-auto flex items-center gap-2">
               {latest && <StatusBadge status={latest.status} />}
               {latest && (
-                <a href={`/api/documents/${latest.id}`} target="_blank" rel="noreferrer">
-                  <Button variant="ghost" size="icon"><Download className="h-4 w-4" /></Button>
-                </a>
+                <Button variant="ghost" size="icon" asChild>
+                  <a href={`/api/documents/${latest.id}`} target="_blank" rel="noreferrer" aria-label={`Descargar ${DOCUMENT_TYPE_LABELS[type]}`}>
+                    <Download className="h-4 w-4" />
+                  </a>
+                </Button>
               )}
               {canUpload && <UploadDialog transactionId={transactionId} documentType={type} />}
               {isAdmin && latest && latest.status !== "APROBADO" && latest.status !== "RECHAZADO" && (
@@ -105,15 +108,15 @@ function UploadDialog({ transactionId, documentType }: { transactionId: string; 
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button variant="outline" size="icon"><Upload className="h-4 w-4" /></Button>
+        <Button variant="outline" size="icon" aria-label={`Cargar ${DOCUMENT_TYPE_LABELS[documentType]}`}><Upload className="h-4 w-4" /></Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader><DialogTitle>Cargar {DOCUMENT_TYPE_LABELS[documentType]}</DialogTitle></DialogHeader>
         <form action={formAction} className="space-y-4">
           <input type="hidden" name="transactionId" value={transactionId} />
           <input type="hidden" name="documentType" value={documentType} />
-          <input type="file" name="file" accept=".pdf,.docx,.jpg,.jpeg,.png" required className="text-sm" />
-          <p className="text-xs text-slate-400">PDF, DOCX, JPG o PNG. Máximo 10MB.</p>
+          <FileInput name="file" aria-label="Archivo" accept=".pdf,.docx,.jpg,.jpeg,.png" required className="text-sm" />
+          <p className="text-xs text-slate-400">PDF, DOCX, JPG o PNG. Máximo {MAX_UPLOAD_LABEL}.</p>
           <DialogFooter>
             <DialogClose ref={closeRef} asChild><Button type="button" variant="outline">Cancelar</Button></DialogClose>
             <SubmitButton>Cargar</SubmitButton>
@@ -133,12 +136,12 @@ function ReviewButtons({ documentId }: { documentId: string }) {
       <form action={formActionApprove}>
         <input type="hidden" name="documentId" value={documentId} />
         <input type="hidden" name="status" value="APROBADO" />
-        <Button type="submit" size="icon" variant="ghost" className="text-teal"><Check className="h-4 w-4" /></Button>
+        <Button type="submit" size="icon" variant="ghost" className="text-teal" aria-label="Aprobar documento"><Check className="h-4 w-4" /></Button>
       </form>
       <form action={formActionReject}>
         <input type="hidden" name="documentId" value={documentId} />
         <input type="hidden" name="status" value="RECHAZADO" />
-        <Button type="submit" size="icon" variant="ghost" className="text-red"><X className="h-4 w-4" /></Button>
+        <Button type="submit" size="icon" variant="ghost" className="text-red" aria-label="Rechazar documento"><X className="h-4 w-4" /></Button>
       </form>
     </div>
   );

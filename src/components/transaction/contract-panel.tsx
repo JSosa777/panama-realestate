@@ -8,9 +8,11 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { FileInput } from "@/components/forms/file-input";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { useToast } from "@/components/ui/toast";
 import { formatDate, formatUSD } from "@/lib/utils";
+import { CONTRACT_STATUS_LABELS } from "@/lib/constants";
 
 interface ContractRow {
   id: string;
@@ -117,13 +119,21 @@ function ContractVersionRow({
 
   useEffect(() => {
     if (uploadState?.success) toast({ title: "Promesa firmada registrada", variant: "success" });
+    if (uploadState?.error) toast({ title: "Error", description: uploadState.error, variant: "error" });
   }, [uploadState, toast]);
+
+  function run(action: typeof submitContractForReview) {
+    startTransition(async () => {
+      const result = await action(transactionId, contract.id);
+      if (result.error) toast({ title: "Error", description: result.error, variant: "error" });
+    });
+  }
 
   const statusVariant = contract.status === "FIRMADO" ? "teal" : contract.status === "APROBADO" ? "teal" : contract.status === "EN_REVISION" ? "amber" : "outline";
 
   return (
     <div className="rounded-md border border-border p-3">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-3">
           <FileText className="h-5 w-5 text-slate-400" />
           <div>
@@ -134,22 +144,24 @@ function ContractVersionRow({
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <Badge variant={statusVariant}>{contract.status}</Badge>
-          <a href={`/api/contracts/${contract.id}`} target="_blank" rel="noreferrer">
-            <Button variant="ghost" size="icon"><Download className="h-4 w-4" /></Button>
-          </a>
+          <Badge variant={statusVariant}>{CONTRACT_STATUS_LABELS[contract.status] ?? contract.status}</Badge>
+          <Button variant="ghost" size="icon" asChild>
+            <a href={`/api/contracts/${contract.id}`} target="_blank" rel="noreferrer" aria-label={`Descargar versión ${contract.version}`}>
+              <Download className="h-4 w-4" />
+            </a>
+          </Button>
           {isLatest && contract.status === "BORRADOR" && (
             <Button
               size="sm"
               variant="outline"
               disabled={isPending}
-              onClick={() => startTransition(() => submitContractForReview(transactionId, contract.id))}
+              onClick={() => run(submitContractForReview)}
             >
               <Send className="h-4 w-4" /> Enviar a revisión
             </Button>
           )}
           {isAdmin && isLatest && contract.status === "EN_REVISION" && (
-            <Button size="sm" disabled={isPending} onClick={() => startTransition(() => approveContract(transactionId, contract.id))}>
+            <Button size="sm" disabled={isPending} onClick={() => run(approveContract)}>
               <Check className="h-4 w-4" /> Aprobar
             </Button>
           )}
@@ -160,7 +172,7 @@ function ContractVersionRow({
         <form action={uploadAction} className="mt-3 flex items-center gap-2">
           <input type="hidden" name="transactionId" value={transactionId} />
           <input type="hidden" name="contractVersionId" value={contract.id} />
-          <input type="file" name="file" accept=".pdf,.docx" required className="text-xs flex-1" />
+          <FileInput name="file" aria-label="Promesa firmada" accept=".pdf,.docx" required className="text-xs flex-1" />
           <SubmitButton size="sm"><Upload className="h-4 w-4" /> Cargar firmada</SubmitButton>
         </form>
       )}
