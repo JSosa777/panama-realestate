@@ -34,3 +34,34 @@ test("el menú móvil muestra enlaces de sesión y permite cerrar sesión", asyn
   // instance); it should now reflect the signed-out state.
   await expect(page.locator("#mobile-menu").getByRole("link", { name: "Iniciar sesión" })).toBeVisible();
 });
+
+test("el panel tiene un menú móvil que navega y se cierra", async ({ page }) => {
+  await loginAs(page, DEMO_USERS.buyer1);
+  await page.goto("/dashboard");
+
+  await expect(page.locator("#mobile-menu")).toHaveCount(0);
+  await page.getByRole("button", { name: "Abrir menú" }).click();
+  const menu = page.locator("#mobile-menu");
+  for (const name of ["Resumen", "Mis propiedades", "Mis transacciones", "Notificaciones", "Perfil", "Nueva transacción privada"]) {
+    await expect(menu.getByRole("link", { name })).toBeVisible();
+  }
+  await expect(menu.getByRole("link", { name: "Administración" })).toHaveCount(0);
+
+  await menu.getByRole("link", { name: "Mis transacciones" }).click();
+  await expect(page).toHaveURL(/\/dashboard\/transacciones$/);
+  await expect(page.locator("#mobile-menu")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Abrir menú" }).click();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#mobile-menu")).toHaveCount(0);
+});
+
+test("el panel de administración tiene un menú móvil", async ({ page }) => {
+  await loginAs(page, DEMO_USERS.admin);
+  await page.goto("/admin");
+
+  await page.getByRole("button", { name: "Abrir menú" }).click();
+  await page.locator("#mobile-menu").getByRole("link", { name: "Usuarios" }).click();
+  await expect(page).toHaveURL(/\/admin\/usuarios$/);
+  await expect(page.getByRole("heading", { name: "Usuarios" })).toBeVisible();
+});
