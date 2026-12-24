@@ -56,6 +56,27 @@ test.describe("Autenticación y mercado público", () => {
     await expect(page.getByRole("button", { name: /^Filtros/ })).toBeHidden();
   });
 
+  test("las tarjetas de una fila alinean precio y datos sin cortar los títulos", async ({ page }) => {
+    for (const path of ["/", "/propiedades"]) {
+      await page.goto(path);
+      const cards = page.locator("a[href^='/propiedades/']:has(h3)");
+      const boxes = await cards.evaluateAll((els) =>
+        els.map((el) => {
+          const facts = el.querySelector("[data-testid=property-facts]")!.getBoundingClientRect();
+          return { row: Math.round(el.getBoundingClientRect().top), facts: Math.round(facts.top), height: facts.height };
+        }),
+      );
+      expect(boxes.length).toBeGreaterThan(3);
+      for (const box of boxes) {
+        const peers = boxes.filter((other) => other.row === box.row);
+        expect(new Set(peers.map((peer) => peer.facts)).size).toBe(1);
+        expect(box.height).toBe(boxes[0].height);
+      }
+      const clipped = await cards.locator("h3").evaluateAll((els) => els.filter((el) => el.scrollHeight > el.clientHeight + 1).length);
+      expect(clipped).toBe(0);
+    }
+  });
+
   test("los filtros inválidos en la URL se ignoran", async ({ page }) => {
     const response = await page.goto("/propiedades?propertyType=foo&page=-1&minPrice=abc&sort=x");
     expect(response?.status()).toBe(200);
