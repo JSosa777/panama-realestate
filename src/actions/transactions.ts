@@ -11,7 +11,7 @@ import {
   startTransactionFromListingSchema,
   privateTransactionSchema,
 } from "@/lib/validations/transaction";
-import { DEFAULT_CPP_DEADLINE_DAYS, DEFAULT_DEPOSIT_PERCENTAGE } from "@/lib/constants";
+import { DEFAULT_CPP_DEADLINE_DAYS, DEFAULT_DEPOSIT_PERCENTAGE, INVITATION_TTL_MS } from "@/lib/constants";
 
 export interface ActionResult {
   success: boolean;
@@ -37,8 +37,10 @@ export async function startTransactionFromListing(
   if (!parsed.success) return { success: false, error: "Datos inválidos." };
   const data = parsed.data;
 
-  const property = await prisma.property.findUnique({ where: { id: data.propertyId } });
-  if (!property) return { success: false, error: "Propiedad no encontrada." };
+  const property = await prisma.property.findUnique({ where: { id: data.propertyId }, include: { listing: true } });
+  if (property?.listing?.visibility !== "PUBLICA" || property.listing.status !== "PUBLICADA") {
+    return { success: false, error: "Esta propiedad no está disponible para la compra." };
+  }
   if (property.ownerUserId === session.user.id) {
     return { success: false, error: "No puedes iniciar una compra sobre tu propia propiedad." };
   }
@@ -111,6 +113,14 @@ export async function createPrivateTransaction(
   }
   const data = parsed.data;
 
+  if (data.counterpartyEmail.toLowerCase() === session.user.email.toLowerCase()) {
+    return { success: false, error: "La contraparte debe tener un correo distinto al tuyo." };
+  }
+  const existing = await prisma.property.findUnique({ where: { registryIdentifier: data.registryIdentifier } });
+  if (existing) {
+    return { success: false, error: "Ya existe una propiedad registrada con este folio real." };
+  }
+
   // Placeholder: when the inviter is the buyer, the real seller has not registered yet.
   // The property owner is reassigned to the counterparty once they accept the invitation.
   const property = await prisma.property.create({
@@ -162,7 +172,7 @@ export async function createPrivateTransaction(
       email: data.counterpartyEmail,
       role: data.counterpartyRole,
       tokenHash,
-      expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+      expiresAt: new Date(Date.now() + INVITATION_TTL_MS),
     },
   });
 

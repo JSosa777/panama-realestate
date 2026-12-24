@@ -7,6 +7,12 @@ describe("state machine: canTransition", () => {
     expect(result.allowed).toBe(true);
   });
 
+  it("never lets the inviter skip the counterparty's acceptance", () => {
+    const result = canTransition("COUNTERPARTY_PENDING", "INFORMATION_PENDING", ["BUYER", "SELLER"]);
+    expect(result.allowed).toBe(false);
+    expect(availableTransitions("COUNTERPARTY_PENDING", ["BUYER", "SELLER", "ADMIN"])).toEqual([]);
+  });
+
   it("rejects an unknown transition", () => {
     const result = canTransition("CREATED", "CLOSED", ["ADMIN"]);
     expect(result.allowed).toBe(false);

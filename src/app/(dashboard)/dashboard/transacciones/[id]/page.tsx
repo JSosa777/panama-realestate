@@ -15,6 +15,7 @@ import { ContractPanel } from "@/components/transaction/contract-panel";
 import { DepositPanel } from "@/components/transaction/deposit-panel";
 import { ActivityTimeline } from "@/components/transaction/activity-timeline";
 import { StatusActions } from "@/components/transaction/status-actions";
+import { InvitationPanel } from "@/components/transaction/invitation-panel";
 
 export default async function TransactionDetailPage({ params }: PageProps<"/dashboard/transacciones/[id]">) {
   const { id } = await params;
@@ -25,6 +26,10 @@ export default async function TransactionDetailPage({ params }: PageProps<"/dash
   const cancelable = (isAdmin || isBuyer || isSeller) && CANCELABLE_STATUSES.includes(transaction.status);
   const canUploadDocs = (isBuyer || isSeller || isAdmin) && transaction.status !== "COUNTERPARTY_PENDING";
   const canEditContract = isBuyer || isSeller || isAdmin;
+  const pendingInvitation =
+    ["CANCELLED", "CLOSED"].includes(transaction.status) || transaction.invitations[0]?.status === "ACCEPTED"
+      ? undefined
+      : transaction.invitations[0];
   const participants = [transaction.buyer, transaction.seller]
     .filter((u, i, arr) => arr.findIndex((x) => x.id === u.id) === i)
     .map((u) => ({ id: u.id, name: u.name }));
@@ -68,8 +73,8 @@ export default async function TransactionDetailPage({ params }: PageProps<"/dash
           </div>
 
           <div className="grid gap-4 sm:grid-cols-4 text-sm border-t border-border pt-4">
-            <div><p className="text-slate-400">Comprador</p><p className="font-medium text-navy">{transaction.buyer.name}</p></div>
-            <div><p className="text-slate-400">Vendedor</p><p className="font-medium text-navy">{transaction.seller.name}</p></div>
+            <div><p className="text-slate-400">Comprador</p><p className="font-medium text-navy">{pendingInvitation?.role === "BUYER" ? "Por confirmar" : transaction.buyer.name}</p></div>
+            <div><p className="text-slate-400">Vendedor</p><p className="font-medium text-navy">{pendingInvitation?.role === "SELLER" ? "Por confirmar" : transaction.seller.name}</p></div>
             <div><p className="text-slate-400">Abono</p><p className="font-medium text-navy">{formatUSD(transaction.depositAmount.toString())} ({transaction.depositPercentage.toString()}%)</p></div>
             <div><p className="text-slate-400">Cierre estimado</p><p className="font-medium text-navy">{formatDate(transaction.expectedClosingDate)}</p></div>
           </div>
@@ -83,6 +88,16 @@ export default async function TransactionDetailPage({ params }: PageProps<"/dash
           </div>
         </CardContent>
       </Card>
+
+      {pendingInvitation && (
+        <InvitationPanel
+          transactionId={transaction.id}
+          email={pendingInvitation.email}
+          role={pendingInvitation.role}
+          expiresAt={pendingInvitation.expiresAt}
+          expired={pendingInvitation.expiresAt < new Date()}
+        />
+      )}
 
       <Tabs defaultValue="documentos">
         <TabsList>

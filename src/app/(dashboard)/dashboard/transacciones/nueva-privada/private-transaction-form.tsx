@@ -19,7 +19,7 @@ export function PrivateTransactionForm() {
 
   useEffect(() => {
     if (state?.success && state.transactionId) {
-      toast({ title: "Transacción creada", description: "Se envió la invitación a la contraparte.", variant: "success" });
+      toast({ title: "Transacción creada", description: "Genera el enlace de invitación y compártelo con la contraparte.", variant: "success" });
       router.push(`/dashboard/transacciones/${state.transactionId}`);
     }
   }, [state, router, toast]);
@@ -38,9 +38,9 @@ export function PrivateTransactionForm() {
             <Input id="registryIdentifier" name="registryIdentifier" required />
           </div>
           <div className="space-y-1.5">
-            <Label>Provincia</Label>
+            <Label htmlFor="province">Provincia</Label>
             <Select name="province" required>
-              <SelectTrigger><SelectValue placeholder="Selecciona" /></SelectTrigger>
+              <SelectTrigger id="province"><SelectValue placeholder="Selecciona" /></SelectTrigger>
               <SelectContent>
                 {PROVINCES.map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)}
               </SelectContent>
@@ -109,9 +109,9 @@ export function PrivateTransactionForm() {
         <CardHeader><CardTitle>Invitar a la contraparte</CardTitle></CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
-            <Label>Tu contraparte es</Label>
+            <Label htmlFor="counterpartyRole">Tu contraparte es</Label>
             <Select name="counterpartyRole" required defaultValue="SELLER">
-              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectTrigger id="counterpartyRole"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="SELLER">El vendedor (tú eres el comprador)</SelectItem>
                 <SelectItem value="BUYER">El comprador (tú eres el vendedor)</SelectItem>

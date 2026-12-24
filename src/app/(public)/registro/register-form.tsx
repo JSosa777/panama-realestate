@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { SubmitButton } from "@/components/forms/submit-button";
 import { useToast } from "@/components/ui/toast";
 
-export function RegisterForm() {
+export function RegisterForm({ loginHref }: { loginHref: string }) {
   const [state, formAction] = useActionState(registerUser, undefined);
   const router = useRouter();
   const { toast } = useToast();
@@ -17,9 +17,9 @@ export function RegisterForm() {
   useEffect(() => {
     if (state?.success) {
       toast({ title: "Cuenta creada", description: "Ahora puedes iniciar sesión.", variant: "success" });
-      router.push("/iniciar-sesion");
+      router.push(loginHref);
     }
-  }, [state, router, toast]);
+  }, [state, router, toast, loginHref]);
 
   return (
     <form action={formAction} className="space-y-4">

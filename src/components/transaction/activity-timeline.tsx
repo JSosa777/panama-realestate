@@ -11,6 +11,7 @@ interface AuditRow {
 const ACTION_LABELS: Record<string, string> = {
   TRANSACTION_CREATED_FROM_LISTING: "Transacción iniciada desde un anuncio",
   PRIVATE_TRANSACTION_CREATED: "Transacción privada creada",
+  INVITATION_LINK_CREATED: "Enlace de invitación generado",
   INVITATION_ACCEPTED: "Invitación aceptada",
   DOCUMENT_UPLOADED: "Documento cargado",
   DOCUMENT_REVIEWED: "Documento revisado",

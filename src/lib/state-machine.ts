@@ -27,14 +27,9 @@ export const TRANSITIONS: Record<TransactionStatus, TransitionRule[]> = {
       prerequisite: "Comprador y vendedor están ambos vinculados a la transacción.",
     },
   ],
-  COUNTERPARTY_PENDING: [
-    {
-      to: "INFORMATION_PENDING",
-      allowedActors: ["BUYER", "SELLER", "ADMIN"],
-      label: "Contraparte aceptó la invitación",
-      prerequisite: "La contraparte aceptó la invitación.",
-    },
-  ],
+  // Left only by the counterparty accepting (acceptInvitation) or by cancelling. A manual
+  // transition would let the inviter, who still holds both roles, proceed alone.
+  COUNTERPARTY_PENDING: [],
   INFORMATION_PENDING: [
     {
       to: "DOCUMENTS_PENDING",

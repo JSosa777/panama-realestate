@@ -2,9 +2,11 @@
 
 import crypto from "node:crypto";
 import { revalidatePath } from "next/cache";
+import { loadAuthorizedTransaction } from "@/lib/access";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { logAuditEvent, notifyUser } from "@/lib/audit";
+import { INVITATION_TTL_MS } from "@/lib/constants";
 
 export interface AcceptResult {
   success: boolean;
@@ -34,8 +36,18 @@ export async function acceptInvitation(token: string): Promise<AcceptResult> {
   }
 
   const { transaction } = invitation;
+  if (transaction.status === "CANCELLED" || transaction.status === "CLOSED") {
+    return { success: false, error: "Esta transacción ya no está activa." };
+  }
 
-  await prisma.$transaction(async (tx) => {
+  const claimed = await prisma.$transaction(async (tx) => {
+    // Claim the invitation first so it can only ever be used once.
+    const { count } = await tx.transactionInvitation.updateMany({
+      where: { id: invitation.id, tokenHash, status: "PENDING" },
+      data: { status: "ACCEPTED", acceptedAt: new Date() },
+    });
+    if (count === 0) return false;
+
     const updateData =
       invitation.role === "BUYER"
         ? { buyerId: session.user.id }
@@ -43,7 +55,10 @@ export async function acceptInvitation(token: string): Promise<AcceptResult> {
 
     await tx.transaction.update({
       where: { id: transaction.id },
-      data: { ...updateData, status: "INFORMATION_PENDING" },
+      data: {
+        ...updateData,
+        ...(transaction.status === "COUNTERPARTY_PENDING" ? { status: "INFORMATION_PENDING" as const } : {}),
+      },
     });
 
     if (invitation.role === "SELLER") {
@@ -53,11 +68,9 @@ export async function acceptInvitation(token: string): Promise<AcceptResult> {
       });
     }
 
-    await tx.transactionInvitation.update({
-      where: { id: invitation.id },
-      data: { status: "ACCEPTED", acceptedAt: new Date() },
-    });
+    return true;
   });
+  if (!claimed) return { success: false, error: "Esta invitación ya no está disponible." };
 
   const inviterId = invitation.role === "BUYER" ? transaction.sellerId : transaction.buyerId;
 
@@ -77,4 +90,35 @@ export async function acceptInvitation(token: string): Promise<AcceptResult> {
 
   revalidatePath(`/dashboard/transacciones/${transaction.id}`);
   return { success: true, transactionId: transaction.id };
+}
+
+export interface InvitationLinkResult {
+  success: boolean;
+  error?: string;
+  path?: string;
+  expiresAt?: Date;
+}
+
+/**
+ * Issues a fresh single-use link for the inviter to share. Only the token's hash is stored,
+ * so an existing link can never be shown again: it is replaced, and its expiry renewed.
+ */
+export async function createInvitationLink(transactionId: string): Promise<InvitationLinkResult> {
+  const { session, transaction } = await loadAuthorizedTransaction(transactionId);
+
+  const invitation = transaction.invitations[0];
+  if (!invitation || invitation.status === "ACCEPTED" || ["CANCELLED", "CLOSED"].includes(transaction.status)) {
+    return { success: false, error: "Esta transacción no tiene una invitación pendiente." };
+  }
+
+  const token = crypto.randomBytes(32).toString("hex");
+  const expiresAt = new Date(Date.now() + INVITATION_TTL_MS);
+  const { count } = await prisma.transactionInvitation.updateMany({
+    where: { id: invitation.id, status: { not: "ACCEPTED" } },
+    data: { tokenHash: crypto.createHash("sha256").update(token).digest("hex"), status: "PENDING", expiresAt },
+  });
+  if (count === 0) return { success: false, error: "La invitación ya fue aceptada." };
+
+  await logAuditEvent({ actorId: session.user.id, transactionId, action: "INVITATION_LINK_CREATED" });
+  return { success: true, path: `/invitaciones/${token}`, expiresAt };
 }
