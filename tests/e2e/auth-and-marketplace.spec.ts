@@ -26,6 +26,18 @@ test.describe("Autenticación y mercado público", () => {
     await expect(page.locator("a[href^='/propiedades/']").first()).toBeVisible();
   });
 
+  test("los filtros inválidos en la URL se ignoran", async ({ page }) => {
+    const response = await page.goto("/propiedades?propertyType=foo&page=-1&minPrice=abc&sort=x");
+    expect(response?.status()).toBe(200);
+    await expect(page.locator("a[href^='/propiedades/']").first()).toBeVisible();
+  });
+
+  test("una ruta inexistente muestra la página 404 en español", async ({ page }) => {
+    const response = await page.goto("/no-existe");
+    expect(response?.status()).toBe(404);
+    await expect(page.getByRole("heading", { name: "Página no encontrada" })).toBeVisible();
+  });
+
   test("la página de detalle exige inicio de sesión antes de comprar", async ({ page }) => {
     await page.goto("/propiedades");
     await page.locator("a[href^='/propiedades/']").first().click();

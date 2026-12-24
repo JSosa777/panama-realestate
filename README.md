@@ -17,8 +17,8 @@ notarial, bancaria ni verificación registral oficial. Ver la sección
 - **Base de datos:** PostgreSQL vía Prisma ORM 7 (driver adapter `@prisma/adapter-pg`)
 - **Autenticación:** Auth.js v5, credenciales (correo/contraseña), sesiones JWT
 - **Documentos:** generación de DOCX con la librería `docx`
-- **Almacenamiento:** abstracción S3-compatible, con un driver local de sistema
-  de archivos para desarrollo (`.private-storage/`, nunca servido públicamente)
+- **Almacenamiento:** Vercel Blob privado en producción/preview; sistema de
+  archivos local en desarrollo (`.private-storage/`, nunca servido públicamente)
 - **Correo:** abstracción de proveedor de correo con un proveedor de consola
   para desarrollo local (no se requiere entrega real de correo)
 - **Pruebas:** Vitest (unitarias) y Playwright (end-to-end)
@@ -149,14 +149,24 @@ borrador sujeto a revisión legal profesional.
 
 ## Estado conocido / limitaciones del MVP
 
-- El almacenamiento de archivos usa el sistema de archivos local
-  (`.private-storage/`) detrás de una interfaz que imita un cliente
-  S3-compatible; sustituir por un backend S3 real implica solo escribir una
-  nueva clase que implemente `ObjectStorage` en `src/lib/storage/index.ts`.
-- El correo usa un proveedor de consola (registra el correo en los logs del
-  servidor); sustituirlo por un proveedor real implica implementar
-  `EmailProvider` en `src/lib/email/index.ts`.
+- El almacenamiento usa Vercel Blob si existe `BLOB_READ_WRITE_TOKEN` (o
+  `BLOB_STORE_ID`), y `.private-storage/` en caso contrario; ambos implementan
+  `ObjectStorage` en `src/lib/storage/index.ts`.
+- Los archivos están limitados a 4MB: pasan por Server Actions y Vercel rechaza
+  peticiones de más de 4.5MB. Un límite mayor exige subida directa a Blob.
+- No se envían correos reales. Quien crea una transacción privada genera el
+  enlace de invitación en la propia transacción y lo comparte manualmente. En
+  desarrollo los correos se registran en consola; para enviarlos hay que
+  implementar `EmailProvider` en `src/lib/email/index.ts`.
 - El límite de tasa de inicio de sesión/registro es en memoria (por proceso),
   adecuado para una sola instancia; una implementación multi-instancia
   necesitaría un almacén compartido (p. ej. Redis).
-- La edición de perfil de usuario no está implementada en este MVP.
+- El perfil permite cambiar nombre y contraseña, pero no el correo. Cambiar la
+  contraseña no cierra otras sesiones abiertas, y las cuentas de demostración
+  no pueden cambiarla.
+- Las pruebas end-to-end escriben datos (usuarios, anuncios, transacciones) en
+  la base a la que apunte el servidor. Usa una base desechable, p. ej.
+  `npx prisma dev`, y define `DATABASE_URL`, `DATABASE_URL_POOLED` y
+  `PLAYWRIGHT_BASE_URL` al ejecutar servidor y pruebas. Reinicia el servidor
+  entre corridas seguidas: el límite de 10 inicios de sesión por cuenta cada
+  10 minutos también aplica a las pruebas.

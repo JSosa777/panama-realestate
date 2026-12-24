@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { PropertyType } from "@prisma/client";
 
 export const propertyIdentificationSchema = z.object({
   fincaNumber: z.string().trim().min(1, "El número de finca es requerido").max(50),
@@ -41,14 +42,15 @@ export const createPropertySchema = propertyIdentificationSchema
 
 export type CreatePropertyInput = z.infer<typeof createPropertySchema>;
 
+/** Values come straight from the URL, so anything invalid is ignored rather than rejected. */
 export const propertyFilterSchema = z.object({
   province: z.string().optional(),
   district: z.string().optional(),
-  propertyType: z.string().optional(),
-  minPrice: z.coerce.number().optional(),
-  maxPrice: z.coerce.number().optional(),
-  minArea: z.coerce.number().optional(),
-  maxArea: z.coerce.number().optional(),
-  sort: z.enum(["price_asc", "price_desc", "newest"]).default("newest"),
-  page: z.coerce.number().int().min(1).default(1),
+  propertyType: z.enum(PropertyType).optional().catch(undefined),
+  minPrice: z.coerce.number().optional().catch(undefined),
+  maxPrice: z.coerce.number().optional().catch(undefined),
+  minArea: z.coerce.number().optional().catch(undefined),
+  maxArea: z.coerce.number().optional().catch(undefined),
+  sort: z.enum(["price_asc", "price_desc", "newest"]).default("newest").catch("newest"),
+  page: z.coerce.number().int().min(1).max(10_000).default(1).catch(1),
 });
