@@ -144,18 +144,20 @@ model User {
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
 
-  properties           Property[]          @relation("PropertyOwner")
-  transactionsAsBuyer  Transaction[]       @relation("TransactionBuyer")
-  transactionsAsSeller Transaction[]       @relation("TransactionSeller")
-  uploadedDocuments    TransactionDocument[] @relation("DocumentUploader")
-  reviewedDocuments    TransactionDocument[] @relation("DocumentReviewer")
-  assignedTasks        TransactionTask[]   @relation("TaskAssignee")
-  reportedDeposits     DepositRecord[]     @relation("DepositReporter")
-  confirmedDeposits    DepositRecord[]     @relation("DepositConfirmer")
-  notifications        Notification[]
-  auditEvents           AuditEvent[]
-  sessions              Session[]
-  accounts               Account[]
+  properties                   Property[]            @relation("PropertyOwner")
+  transactionsAsBuyer          Transaction[]         @relation("TransactionBuyer")
+  transactionsAsSeller         Transaction[]         @relation("TransactionSeller")
+  transactionsAsRepresentative Transaction[]         @relation("TransactionRepresentative")
+  verifiedOriginals            OriginalDocument[]    @relation("OriginalVerifier")
+  uploadedDocuments            TransactionDocument[] @relation("DocumentUploader")
+  reviewedDocuments            TransactionDocument[] @relation("DocumentReviewer")
+  assignedTasks                TransactionTask[]     @relation("TaskAssignee")
+  reportedDeposits             DepositRecord[]       @relation("DepositReporter")
+  confirmedDeposits            DepositRecord[]       @relation("DepositConfirmer")
+  notifications                Notification[]
+  auditEvents                  AuditEvent[]
+  sessions                     Session[]
+  accounts                     Account[]
 
   @@index([email])
 }
@@ -197,31 +199,31 @@ model VerificationToken {
 }
 
 model Property {
-  id                 String       @id @default(cuid())
-  ownerUserId        String
+  id                String       @id @default(cuid())
+  ownerUserId       String
   /// Also known as "folio real": the same registry number, not a second identifier.
-  fincaNumber        String       @unique
-  propertyRuc        String?
-  propertyNit        String?
-  province           String
-  district           String
-  corregimiento      String
-  address            String
-  propertyType       PropertyType
-  landArea           Decimal?     @db.Decimal(12, 2)
-  constructionArea   Decimal?     @db.Decimal(12, 2)
-  bedrooms           Int?
-  bathrooms          Int?
-  parkingSpaces      Int?
-  storageSpaces      Int?
-  isPH               Boolean      @default(false)
-  phName             String?
-  isEncumbered       Boolean      @default(false)
-  isCorporateSeller  Boolean      @default(false)
-  description        String?      @db.Text
-  photos             String[]     @default([])
-  createdAt          DateTime     @default(now())
-  updatedAt          DateTime     @updatedAt
+  fincaNumber       String       @unique
+  propertyRuc       String?
+  propertyNit       String?
+  province          String
+  district          String
+  corregimiento     String
+  address           String
+  propertyType      PropertyType
+  landArea          Decimal?     @db.Decimal(12, 2)
+  constructionArea  Decimal?     @db.Decimal(12, 2)
+  bedrooms          Int?
+  bathrooms         Int?
+  parkingSpaces     Int?
+  storageSpaces     Int?
+  isPH              Boolean      @default(false)
+  phName            String?
+  isEncumbered      Boolean      @default(false)
+  isCorporateSeller Boolean      @default(false)
+  description       String?      @db.Text
+  photos            String[]     @default([])
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
 
   owner        User          @relation("PropertyOwner", fields: [ownerUserId], references: [id])
   listing      Listing?
@@ -249,50 +251,59 @@ model Listing {
 }
 
 model Transaction {
-  id                   String             @id @default(cuid())
-  propertyId           String
-  buyerId              String
-  sellerId             String
-  purchasePrice        Decimal            @db.Decimal(14, 2)
-  depositPercentage    Decimal            @default(10) @db.Decimal(5, 2)
-  depositAmount        Decimal            @db.Decimal(14, 2)
-  cppDeadlineDays       Int                @default(90)
-  expectedClosingDate  DateTime?
-  status               TransactionStatus  @default(CREATED)
-  requiresPH           Boolean            @default(false)
-  requiresCorporate    Boolean            @default(false)
-  requiresMortgageCancellation Boolean    @default(false)
-  requiresBankApproval Boolean            @default(false)
-  reference            String             @unique
-  createdAt            DateTime           @default(now())
-  updatedAt            DateTime           @updatedAt
+  id                           String            @id @default(cuid())
+  propertyId                   String
+  buyerId                      String
+  sellerId                     String
+  purchasePrice                Decimal           @db.Decimal(14, 2)
+  depositPercentage            Decimal           @default(10) @db.Decimal(5, 2)
+  depositAmount                Decimal           @db.Decimal(14, 2)
+  cppDeadlineDays              Int               @default(90)
+  /// Day the Carta Promesa de Pago (CPP) was delivered; starts the closing countdown.
+  cppDeliveredAt               DateTime?
+  /// Always computed (see lib/closing.ts), never typed in by a user.
+  expectedClosingDate          DateTime
+  /// Administrator who keeps the signed deed and handles the bank/registry filing.
+  representativeId             String?
+  status                       TransactionStatus @default(CREATED)
+  requiresPH                   Boolean           @default(false)
+  requiresCorporate            Boolean           @default(false)
+  requiresMortgageCancellation Boolean           @default(false)
+  requiresBankApproval         Boolean           @default(false)
+  reference                    String            @unique
+  createdAt                    DateTime          @default(now())
+  updatedAt                    DateTime          @updatedAt
 
-  property     Property               @relation(fields: [propertyId], references: [id])
-  buyer        User                   @relation("TransactionBuyer", fields: [buyerId], references: [id])
-  seller       User                   @relation("TransactionSeller", fields: [sellerId], references: [id])
-  invitations  TransactionInvitation[]
-  documents    TransactionDocument[]
-  contracts    ContractVersion[]
-  tasks        TransactionTask[]
-  deposits     DepositRecord[]
-  notifications Notification[]
-  auditEvents  AuditEvent[]
+  property          Property                @relation(fields: [propertyId], references: [id])
+  buyer             User                    @relation("TransactionBuyer", fields: [buyerId], references: [id])
+  seller            User                    @relation("TransactionSeller", fields: [sellerId], references: [id])
+  representative    User?                   @relation("TransactionRepresentative", fields: [representativeId], references: [id])
+  notaryAppointment NotaryAppointment?
+  originals         OriginalDocument[]
+  invitations       TransactionInvitation[]
+  documents         TransactionDocument[]
+  contracts         ContractVersion[]
+  tasks             TransactionTask[]
+  deposits          DepositRecord[]
+  notifications     Notification[]
+  auditEvents       AuditEvent[]
 
   @@index([buyerId])
   @@index([sellerId])
+  @@index([representativeId])
   @@index([status])
 }
 
 model TransactionInvitation {
-  id            String            @id @default(cuid())
+  id            String           @id @default(cuid())
   transactionId String
   email         String
   role          InvitationRole
-  tokenHash     String            @unique
-  status        InvitationStatus  @default(PENDING)
+  tokenHash     String           @unique
+  status        InvitationStatus @default(PENDING)
   expiresAt     DateTime
   acceptedAt    DateTime?
-  createdAt     DateTime          @default(now())
+  createdAt     DateTime         @default(now())
 
   transaction Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
 
@@ -316,28 +327,28 @@ model TransactionDocument {
   createdAt     DateTime       @default(now())
 
   transaction Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
-  uploader    User         @relation("DocumentUploader", fields: [uploadedBy], references: [id])
-  reviewer    User?        @relation("DocumentReviewer", fields: [reviewedBy], references: [id])
+  uploader    User        @relation("DocumentUploader", fields: [uploadedBy], references: [id])
+  reviewer    User?       @relation("DocumentReviewer", fields: [reviewedBy], references: [id])
 
   @@index([transactionId])
   @@index([documentType])
 }
 
 model ContractVersion {
-  id            String         @id @default(cuid())
-  transactionId String
-  version       Int
-  storageKey    String
-  status        ContractStatus @default(BORRADOR)
-  depositPercentage Decimal    @db.Decimal(5, 2)
-  depositAmount     Decimal    @db.Decimal(14, 2)
+  id                String         @id @default(cuid())
+  transactionId     String
+  version           Int
+  storageKey        String
+  status            ContractStatus @default(BORRADOR)
+  depositPercentage Decimal        @db.Decimal(5, 2)
+  depositAmount     Decimal        @db.Decimal(14, 2)
   depositDeadline   DateTime?
   closingDeadline   DateTime?
   cppDeadline       DateTime?
-  observations      String?    @db.Text
+  observations      String?        @db.Text
   signedStorageKey  String?
   createdBy         String
-  createdAt         DateTime   @default(now())
+  createdAt         DateTime       @default(now())
 
   transaction Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
 
@@ -379,20 +390,55 @@ model DepositRecord {
   createdAt     DateTime      @default(now())
 
   transaction Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
-  reporter    User?        @relation("DepositReporter", fields: [reportedBy], references: [id])
-  confirmer   User?        @relation("DepositConfirmer", fields: [confirmedBy], references: [id])
+  reporter    User?       @relation("DepositReporter", fields: [reportedBy], references: [id])
+  confirmer   User?       @relation("DepositConfirmer", fields: [confirmedBy], references: [id])
 
   @@index([transactionId])
 }
 
-model Notification {
+/// The current deed-signing appointment. Rescheduling overwrites it and clears both
+/// confirmations; earlier dates remain in the audit trail.
+model NotaryAppointment {
+  id                String    @id @default(cuid())
+  transactionId     String    @unique
+  scheduledAt       DateTime
+  notaryName        String
+  address           String
+  notes             String?   @db.Text
+  buyerConfirmedAt  DateTime?
+  sellerConfirmedAt DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  transaction Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+
+  @@index([scheduledAt])
+}
+
+/// Physical original a party must bring to the signing. Independent from
+/// TransactionDocument, which is the digital copy reviewed beforehand.
+model OriginalDocument {
   id            String       @id @default(cuid())
+  transactionId String
+  documentType  DocumentType
+  preparedAt    DateTime?
+  verifiedAt    DateTime?
+  verifiedBy    String?
+
+  transaction Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  verifier    User?       @relation("OriginalVerifier", fields: [verifiedBy], references: [id])
+
+  @@unique([transactionId, documentType])
+}
+
+model Notification {
+  id            String    @id @default(cuid())
   userId        String
   transactionId String?
   title         String
-  message       String       @db.Text
+  message       String    @db.Text
   readAt        DateTime?
-  createdAt     DateTime     @default(now())
+  createdAt     DateTime  @default(now())
 
   user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   transaction Transaction? @relation(fields: [transactionId], references: [id], onDelete: SetNull)

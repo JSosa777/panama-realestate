@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { logAuditEvent, notifyUser } from "@/lib/audit";
+import { projectedClosingDate } from "@/lib/closing";
 import { sendInvitationEmail } from "@/lib/email/invitation";
 import { generateReference } from "@/lib/utils";
 import {
@@ -33,7 +34,6 @@ export async function startTransactionFromListing(
     purchasePrice: formData.get("purchasePrice"),
     depositPercentage: formData.get("depositPercentage") || DEFAULT_DEPOSIT_PERCENTAGE,
     cppDeadlineDays: formData.get("cppDeadlineDays") || DEFAULT_CPP_DEADLINE_DAYS,
-    expectedClosingDate: formData.get("expectedClosingDate") || "",
   });
 
   if (!parsed.success) return { success: false, error: "Datos inválidos." };
@@ -59,7 +59,7 @@ export async function startTransactionFromListing(
       depositPercentage: data.depositPercentage,
       depositAmount,
       cppDeadlineDays: data.cppDeadlineDays,
-      expectedClosingDate: data.expectedClosingDate ? new Date(data.expectedClosingDate) : undefined,
+      expectedClosingDate: projectedClosingDate(new Date(), data.cppDeadlineDays),
       status: "INFORMATION_PENDING",
     },
   });
@@ -99,7 +99,6 @@ export async function createPrivateTransaction(
     purchasePrice: formData.get("purchasePrice"),
     depositPercentage: formData.get("depositPercentage") || DEFAULT_DEPOSIT_PERCENTAGE,
     cppDeadlineDays: formData.get("cppDeadlineDays") || DEFAULT_CPP_DEADLINE_DAYS,
-    expectedClosingDate: formData.get("expectedClosingDate") || "",
     counterpartyRole: formData.get("counterpartyRole"),
     counterpartyEmail: formData.get("counterpartyEmail"),
     counterpartyName: formData.get("counterpartyName"),
@@ -154,7 +153,7 @@ export async function createPrivateTransaction(
       depositPercentage: data.depositPercentage,
       depositAmount,
       cppDeadlineDays: data.cppDeadlineDays,
-      expectedClosingDate: data.expectedClosingDate ? new Date(data.expectedClosingDate) : undefined,
+      expectedClosingDate: projectedClosingDate(new Date(), data.cppDeadlineDays),
       status: "COUNTERPARTY_PENDING",
       requiresPH: data.requiresPH,
       requiresCorporate: data.requiresCorporate,

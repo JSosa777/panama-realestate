@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { UpcomingAppointments } from "@/components/transaction/upcoming-appointments";
 import { prisma } from "@/lib/prisma";
 import { Card, CardContent } from "@/components/ui/card";
 
@@ -46,6 +47,7 @@ export default async function AdminDashboardPage() {
           </Link>
         ))}
       </div>
+      <UpcomingAppointments />
     </div>
   );
 }

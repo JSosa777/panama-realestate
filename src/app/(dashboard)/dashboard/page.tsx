@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { UpcomingAppointments } from "@/components/transaction/upcoming-appointments";
 import { requireSession } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -47,6 +48,8 @@ export default async function DashboardHomePage() {
           <p className="text-3xl font-bold text-navy mt-1">{pendingTasks}</p>
         </CardContent></Card>
       </div>
+
+      <UpcomingAppointments where={{ OR: [{ buyerId: userId }, { sellerId: userId }, { representativeId: userId }] }} />
 
       <Card>
         <CardHeader>

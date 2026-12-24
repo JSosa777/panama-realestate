@@ -121,6 +121,12 @@ previos.
 - **Control de acceso** (`src/lib/access.ts`): una transacción solo es visible
   para su comprador, su vendedor y administradores. Una invitación no
   aceptada nunca otorga acceso.
+- **Cierre** (`src/lib/closing.ts`): la fecha de cierre siempre se calcula. Son 10
+  días hábiles (lunes a viernes, sin descontar feriados) desde la entrega de la
+  Carta Promesa de Pago (CPP) que registra un administrador; antes de eso se
+  proyecta desde el plazo de la CPP. La pestaña "Cierre" reúne la cita en la
+  notaría, los originales que lleva cada parte y el representante que custodia
+  la escritura y gestiona banco y Registro Público.
 - **Documentos privados**: se almacenan fuera de `public/` y solo se sirven
   mediante rutas autenticadas y autorizadas (`/api/documents/[id]`,
   `/api/contracts/[id]`) que verifican la relación del usuario con la

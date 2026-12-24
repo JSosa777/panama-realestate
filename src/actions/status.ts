@@ -27,7 +27,14 @@ export async function advanceTransactionStatus(
     return { success: false, error: result.reason ?? "Transición no permitida." };
   }
 
-  await prisma.transaction.update({ where: { id: transaction.id }, data: { status: toStatus } });
+  await prisma.transaction.update({
+    where: { id: transaction.id },
+    data: {
+      status: toStatus,
+      // Somebody must always answer for the signed deed: default to whoever registers it.
+      ...(toStatus === "DEED_SIGNED" && !transaction.representativeId ? { representativeId: session.user.id } : {}),
+    },
+  });
 
   await logAuditEvent({
     actorId: session.user.id,

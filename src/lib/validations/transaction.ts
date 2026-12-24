@@ -5,8 +5,7 @@ export const startTransactionFromListingSchema = z.object({
   propertyId: z.string().min(1),
   purchasePrice: z.coerce.number().positive(),
   depositPercentage: z.coerce.number().min(0).max(100).default(10),
-  cppDeadlineDays: z.coerce.number().int().min(1).default(90),
-  expectedClosingDate: z.string().optional().or(z.literal("")),
+  cppDeadlineDays: z.coerce.number().int().min(1).max(1095).default(90),
   requiresPH: z.coerce.boolean().default(false),
   requiresCorporate: z.coerce.boolean().default(false),
   requiresMortgageCancellation: z.coerce.boolean().default(false),
@@ -22,8 +21,7 @@ export const privateTransactionSchema = z.object({
   description: z.string().trim().max(2000).optional().or(z.literal("")),
   purchasePrice: z.coerce.number().positive(),
   depositPercentage: z.coerce.number().min(0).max(100).default(10),
-  cppDeadlineDays: z.coerce.number().int().min(1).default(90),
-  expectedClosingDate: z.string().optional().or(z.literal("")),
+  cppDeadlineDays: z.coerce.number().int().min(1).max(1095).default(90),
   counterpartyRole: z.enum(["BUYER", "SELLER"]),
   counterpartyEmail: z.string().trim().email("Correo inválido"),
   counterpartyName: z.string().trim().min(1, "El nombre de la contraparte es requerido"),
@@ -53,7 +51,6 @@ export const contractVariablesSchema = z.object({
   depositPercentage: z.coerce.number().min(0).max(100),
   depositAmount: z.coerce.number().positive(),
   depositDeadline: z.string().optional().or(z.literal("")),
-  closingDeadline: z.string().optional().or(z.literal("")),
   cppDeadline: z.string().optional().or(z.literal("")),
   observations: z.string().trim().max(5000).optional().or(z.literal("")),
 });
@@ -88,4 +85,19 @@ export const advanceStatusSchema = z.object({
   transactionId: z.string().min(1),
   toStatus: z.string().min(1),
   note: z.string().trim().max(2000).optional().or(z.literal("")),
+});
+
+const dateOnly = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Fecha inválida");
+
+export const recordCppSchema = z.object({
+  transactionId: z.string().min(1),
+  deliveredOn: dateOnly,
+});
+
+export const notaryAppointmentSchema = z.object({
+  transactionId: z.string().min(1),
+  scheduledAt: z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, "Fecha y hora inválidas"),
+  notaryName: z.string().trim().min(1, "La notaría es requerida").max(200),
+  address: z.string().trim().min(1, "La dirección es requerida").max(300),
+  notes: z.string().trim().max(1000).optional().or(z.literal("")),
 });

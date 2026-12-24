@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireSession } from "@/lib/access";
+import { parseDateOnly } from "@/lib/dates";
 import { prisma } from "@/lib/prisma";
 import { logAuditEvent, notifyUser } from "@/lib/audit";
 import { createTaskSchema, updateTaskStatusSchema } from "@/lib/validations/transaction";
@@ -36,7 +37,7 @@ export async function createTask(
       title: data.title,
       description: data.description || null,
       assignedTo: data.assignedTo || null,
-      dueDate: data.dueDate ? new Date(data.dueDate) : null,
+      dueDate: data.dueDate ? parseDateOnly(data.dueDate) : null,
       priority: data.priority,
       stage: data.stage,
     },

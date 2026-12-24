@@ -78,10 +78,9 @@ export function PrivateTransactionForm() {
             <Label htmlFor="cppDeadlineDays">Plazo CPP (días)</Label>
             <Input id="cppDeadlineDays" name="cppDeadlineDays" type="number" defaultValue={90} required />
           </div>
-          <div className="space-y-1.5 sm:col-span-3">
-            <Label htmlFor="expectedClosingDate">Fecha estimada de cierre</Label>
-            <Input id="expectedClosingDate" name="expectedClosingDate" type="date" />
-          </div>
+          <p className="text-xs text-slate-500 sm:col-span-3">
+            CPP: días para entregar la Carta Promesa de Pago. El cierre se calcula solo: 10 días hábiles después de su entrega.
+          </p>
         </CardContent>
       </Card>
 

@@ -2,6 +2,9 @@ import "dotenv/config";
 import { PrismaClient, type PropertyType } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import bcrypt from "bcryptjs";
+import { addBusinessDays } from "date-fns";
+import { closingDateFromCpp, projectedClosingDate } from "../src/lib/closing";
+import { panamaDay, parseDateOnly, parsePanamaDateTime } from "../src/lib/dates";
 
 const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });
 const prisma = new PrismaClient({ adapter });
@@ -268,6 +271,7 @@ async function main() {
         depositPercentage,
         depositAmount,
         cppDeadlineDays: 90,
+        expectedClosingDate: projectedClosingDate(new Date(), 90),
         status: params.status,
         requiresPH: params.requiresPH ?? false,
         requiresCorporate: params.requiresCorporate ?? false,
@@ -315,6 +319,28 @@ async function main() {
     status: "INFORMATION_PENDING",
     requiresMortgageCancellation: true,
   });
+
+  // Show the closing workflow in action on the corporate-seller transaction.
+  if (!(await prisma.notaryAppointment.findUnique({ where: { transactionId: tx3.id } }))) {
+    const cppDeliveredAt = parseDateOnly(panamaDay());
+    const signingDay = panamaDay(addBusinessDays(cppDeliveredAt, 7));
+    await prisma.transaction.update({
+      where: { id: tx3.id },
+      data: {
+        cppDeliveredAt,
+        expectedClosingDate: closingDateFromCpp(cppDeliveredAt),
+        representativeId: admin.id,
+        notaryAppointment: {
+          create: {
+            scheduledAt: parsePanamaDateTime(`${signingDay}T10:00`),
+            notaryName: "Notaría de demostración",
+            address: "Calle 50, Ciudad de Panamá",
+            notes: "Cita ficticia de demostración. Llegar 15 minutos antes con cédula vigente.",
+          },
+        },
+      },
+    });
+  }
 
   // Seed a few tasks and a notification per demo transaction for a populated dashboard.
   for (const [tx, title] of [

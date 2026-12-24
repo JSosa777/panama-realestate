@@ -60,10 +60,9 @@ export function StartPurchaseDialog({ propertyId, askingPrice }: { propertyId: s
               <Input id="cppDeadlineDays" name="cppDeadlineDays" type="number" defaultValue={90} required />
             </div>
           </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="expectedClosingDate">Fecha estimada de cierre</Label>
-            <Input id="expectedClosingDate" name="expectedClosingDate" type="date" />
-          </div>
+          <p className="text-xs text-slate-500">
+            CPP: días para entregar la Carta Promesa de Pago. El cierre se calcula solo: 10 días hábiles después de su entrega.
+          </p>
           {state?.error && <p className="text-sm text-red">{state.error}</p>}
           <DialogFooter>
             <DialogClose asChild>

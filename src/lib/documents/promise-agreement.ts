@@ -28,8 +28,8 @@ export interface PromiseAgreementData {
   depositPercentage: number;
   depositAmount: number;
   depositDeadline: Date | null;
-  closingDeadline: Date | null;
-  cppDeadline: Date | null;
+  closingDeadline: Date;
+  cppDeadline: Date;
   requiresPH: boolean;
   requiresCorporate: boolean;
   requiresMortgageCancellation: boolean;
@@ -52,7 +52,7 @@ export function buildPromiseAgreementDocx(data: PromiseAgreementData): Promise<B
   const obligations: string[] = [
     "Presentar paz y salvo municipal del impuesto de inmueble sobre la finca objeto de esta promesa.",
     "Presentar paz y salvo de IDAAN vigente al momento del cierre.",
-    "Presentar Certificado de Paz y Salvo (CPP) dentro del plazo acordado.",
+    "Entregar la Carta Promesa de Pago (CPP) dentro del plazo acordado.",
   ];
   if (data.requiresPH) obligations.push("Presentar certificado de propiedad horizontal vigente del inmueble.");
   if (data.requiresCorporate)
@@ -124,8 +124,8 @@ export function buildPromiseAgreementDocx(data: PromiseAgreementData): Promise<B
           ),
 
           ...clause(
-            "QUINTA: PLAZO DE CIERRE Y CERTIFICADO DE PAZ Y SALVO (CPP)",
-            `Las partes acuerdan una fecha de cierre estimada al ${formatDate(data.closingDeadline)}. El COMPRADOR y el VENDEDOR acuerdan como plazo para la obtención del Certificado de Paz y Salvo (CPP) el día ${formatDate(data.cppDeadline)}.`,
+            "QUINTA: CARTA PROMESA DE PAGO (CPP) Y FECHA DE CIERRE",
+            `La Carta Promesa de Pago (CPP) deberá entregarse a más tardar el ${formatDate(data.cppDeadline)}. Entregada la CPP, se pagarán los impuestos de la operación y las partes comparecerán ante notario público para firmar la escritura dentro de los diez (10) días hábiles siguientes. De entregarse la CPP en su fecha límite, el cierre se estima para el ${formatDate(data.closingDeadline)}. El VENDEDOR deberá llevar a la firma los originales de los documentos requeridos.`,
           ),
 
           new Paragraph({

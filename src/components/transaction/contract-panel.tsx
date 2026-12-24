@@ -73,13 +73,13 @@ export function ContractPanel({
               <Input id="depositDeadline" name="depositDeadline" type="date" />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="closingDeadline">Fecha estimada de cierre</Label>
-              <Input id="closingDeadline" name="closingDeadline" type="date" />
-            </div>
-            <div className="space-y-1.5 col-span-2">
-              <Label htmlFor="cppDeadline">Plazo CPP</Label>
+              <Label htmlFor="cppDeadline">Entrega de la CPP (límite)</Label>
               <Input id="cppDeadline" name="cppDeadline" type="date" />
             </div>
+            <p className="col-span-2 text-xs text-slate-500">
+              La fecha de cierre se calcula sola: 10 días hábiles después de la Carta Promesa de Pago (CPP). Si no
+              indicas un límite, se usa el plazo acordado al iniciar la transacción.
+            </p>
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="observations">Observaciones</Label>

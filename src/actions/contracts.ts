@@ -8,6 +8,8 @@ import { storeUpload } from "@/lib/uploads";
 import { buildPromiseAgreementDocx } from "@/lib/documents/promise-agreement";
 import { logAuditEvent, notifyUser } from "@/lib/audit";
 import { contractVariablesSchema } from "@/lib/validations/transaction";
+import { closingDateFromCpp, cppDeadlineFrom } from "@/lib/closing";
+import { parseDateOnly } from "@/lib/dates";
 import { canTransition, actorForRole } from "@/lib/state-machine";
 
 export interface ContractActionResult {
@@ -25,7 +27,6 @@ export async function generateContractVersion(
     depositPercentage: formData.get("depositPercentage"),
     depositAmount: formData.get("depositAmount"),
     depositDeadline: formData.get("depositDeadline") || "",
-    closingDeadline: formData.get("closingDeadline") || "",
     cppDeadline: formData.get("cppDeadline") || "",
     observations: formData.get("observations") || "",
   });
@@ -35,6 +36,11 @@ export async function generateContractVersion(
   if (!isBuyer && !isSeller && !isAdmin) return { success: false, error: "No autorizado." };
 
   const data = parsed.data;
+  const depositDeadline = data.depositDeadline ? parseDateOnly(data.depositDeadline) : null;
+  const cppDeadline = data.cppDeadline
+    ? parseDateOnly(data.cppDeadline)
+    : cppDeadlineFrom(new Date(), transaction.cppDeadlineDays);
+  const closingDeadline = closingDateFromCpp(cppDeadline);
   const lastVersion = await prisma.contractVersion.findFirst({
     where: { transactionId },
     orderBy: { version: "desc" },
@@ -56,9 +62,9 @@ export async function generateContractVersion(
     purchasePrice: Number(transaction.purchasePrice),
     depositPercentage: data.depositPercentage,
     depositAmount: data.depositAmount,
-    depositDeadline: data.depositDeadline ? new Date(data.depositDeadline) : null,
-    closingDeadline: data.closingDeadline ? new Date(data.closingDeadline) : null,
-    cppDeadline: data.cppDeadline ? new Date(data.cppDeadline) : null,
+    depositDeadline,
+    closingDeadline,
+    cppDeadline,
     requiresPH: transaction.requiresPH,
     requiresCorporate: transaction.requiresCorporate,
     requiresMortgageCancellation: transaction.requiresMortgageCancellation,
@@ -83,9 +89,9 @@ export async function generateContractVersion(
       status: "BORRADOR",
       depositPercentage: data.depositPercentage,
       depositAmount: data.depositAmount,
-      depositDeadline: data.depositDeadline ? new Date(data.depositDeadline) : null,
-      closingDeadline: data.closingDeadline ? new Date(data.closingDeadline) : null,
-      cppDeadline: data.cppDeadline ? new Date(data.cppDeadline) : null,
+      depositDeadline,
+      closingDeadline,
+      cppDeadline,
       observations: data.observations || null,
       createdBy: session.user.id,
     },
@@ -175,7 +181,16 @@ export async function uploadSignedContract(
     where: { id: contractVersionId },
     data: { status: "FIRMADO", signedStorageKey: upload.key },
   });
-  await prisma.transaction.update({ where: { id: transactionId }, data: { status: "CONTRACT_SIGNED" } });
+  await prisma.transaction.update({
+    where: { id: transactionId },
+    data: {
+      status: "CONTRACT_SIGNED",
+      // Until the CPP is delivered, project from the deadline actually signed.
+      ...(!transaction.cppDeliveredAt && contract.cppDeadline
+        ? { expectedClosingDate: closingDateFromCpp(contract.cppDeadline) }
+        : {}),
+    },
+  });
 
   await logAuditEvent({ actorId: session.user.id, transactionId, action: "CONTRACT_SIGNED_UPLOADED" });
   revalidatePath(`/dashboard/transacciones/${transactionId}`);
