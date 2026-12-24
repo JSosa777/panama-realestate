@@ -129,8 +129,8 @@ previos.
   la escritura y gestiona banco y Registro Público.
 - **Identificación fiscal** (`src/lib/ruc.ts`): una finca se identifica por su número
   más el código de ubicación, y ambos forman su RUC. El dígito verificador y el
-  estado tributario se consultan a mano en e-Tax de la DGI. El NIT es la clave de
-  acceso de la finca en e-Tax: se guarda cifrado con una llave derivada de
+  estado tributario se consultan a mano en e-Tax de la DGI. El NIT, opcional,
+  es la clave de acceso de la finca en e-Tax: se guarda cifrado con una llave derivada de
   `AUTH_SECRET` (si esta cambia, hay que registrar los NIT de nuevo) y cada
   consulta queda en auditoría.
 - **Escrow (simulado)** (`src/lib/escrow.ts`): un administrador registra a mano la

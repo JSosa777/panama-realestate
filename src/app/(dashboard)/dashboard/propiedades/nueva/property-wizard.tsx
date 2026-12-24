@@ -53,7 +53,7 @@ export function PropertyWizard() {
   }
 
   const isIdentified =
-    form.fincaNumber.trim() && codigoUbicacionSchema.safeParse(form.codigoUbicacion).success && form.propertyNit.trim();
+    form.fincaNumber.trim() && codigoUbicacionSchema.safeParse(form.codigoUbicacion).success;
 
   const canNext = (() => {
     if (step === 0) return isIdentified && form.province && form.district && form.corregimiento && form.address;
@@ -101,10 +101,12 @@ export function PropertyWizard() {
                   El código de ubicación (4 o 5 caracteres) distingue fincas con el mismo número en distintas zonas del país.
                 </p>
                 <div className="space-y-1.5">
-                  <Field label="NIT de la propiedad" type="password" autoComplete="new-password" value={form.propertyNit} onChange={(v) => update("propertyNit", v)} maxLength={100} required />
+                  <Field label="NIT de la propiedad (opcional)" type="password" autoComplete="new-password" value={form.propertyNit} onChange={(v) => update("propertyNit", v)} maxLength={100} />
                   <p className="text-xs text-slate-500">
-                    Es la clave de acceso de la finca en e-Tax 2.0 de la DGI y permite consultar su estado tributario. Se
-                    guarda cifrada; solo tú y los administradores de la plataforma pueden verla.
+                    Es la clave de acceso de la finca en e-Tax 2.0 de la DGI. Con ella, tú o un administrador pueden entrar
+                    a revisar si hay impuestos atrasados y reunir los datos para estimar los de la compraventa. Sin ella, esa
+                    ayuda no está disponible. La consulta es manual: la plataforma no se conecta con la DGI ni calcula
+                    impuestos. Se guarda cifrada; solo tú y los administradores pueden verla, y puedes agregarla después.
                   </p>
                 </div>
                 <div className="grid grid-cols-3 gap-4">
@@ -203,6 +205,7 @@ export function PropertyWizard() {
                 <p><strong>Número de finca (folio real):</strong> {form.fincaNumber}</p>
                 <p><strong>Código de ubicación:</strong> {form.codigoUbicacion}</p>
                 <p><strong>RUC de la finca:</strong> {assembleRuc(form)} (falta el dígito verificador)</p>
+                <p><strong>NIT:</strong> {form.propertyNit.trim() ? "Indicado (se guarda cifrado)" : "No indicado"}</p>
                 <p><strong>Ubicación:</strong> {form.address}, {form.corregimiento}, {form.district}, {form.province}</p>
                 <p><strong>Tipo:</strong> {PROPERTY_TYPE_LABELS[form.propertyType]}</p>
                 <p><strong>Título:</strong> {form.title}</p>

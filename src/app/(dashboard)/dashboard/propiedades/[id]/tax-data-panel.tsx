@@ -65,9 +65,20 @@ export function TaxDataPanel({
 
       <div className="space-y-3 rounded-md border border-border p-4 text-sm text-slate-600">
         <p className="font-medium text-navy">Consultar el estado tributario</p>
+        {hasNit ? (
+          <p>
+            Entra a e-Tax 2.0 con el RUC y el NIT de la finca para revisar si hay impuestos atrasados y reunir los datos
+            para estimar los de la compraventa.
+          </p>
+        ) : (
+          <p className="rounded-md border border-amber/30 bg-amber-light p-3 text-amber-900" data-testid="tax-unavailable">
+            <strong>No disponible sin NIT.</strong> Sin el NIT no se puede revisar aquí si la finca tiene impuestos atrasados
+            ni ayudar a estimar los de la compraventa. El resto de la transacción no se ve afectado.
+          </p>
+        )}
         <p>
-          La plataforma no está conectada con la DGI: la consulta es manual. Entra a e-Tax 2.0 con el RUC y el NIT de la
-          finca. El dígito verificador (DV) se obtiene allí mismo, en Registro → Dígito Verificador.
+          La consulta es manual: la plataforma no se conecta con la DGI ni calcula impuestos. El dígito verificador (DV) se
+          obtiene en e-Tax, en Registro → Dígito Verificador.
         </p>
         <Button size="sm" variant="outline" asChild>
           <a href={ETAX_URL} target="_blank" rel="noreferrer"><ExternalLink /> Abrir e-Tax 2.0 de la DGI</a>
@@ -87,7 +98,7 @@ export function TaxDataPanel({
           </div>
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="propertyNit">{hasNit ? "Reemplazar NIT (opcional)" : "NIT de la propiedad"}</Label>
+          <Label htmlFor="propertyNit">{hasNit ? "Reemplazar NIT (opcional)" : "NIT de la propiedad (opcional)"}</Label>
           <Input id="propertyNit" name="propertyNit" type="password" autoComplete="new-password" maxLength={100} />
           <p className="text-xs text-slate-500">
             Es la clave de acceso de la finca en e-Tax. Se guarda cifrada, solo la ven el propietario y los

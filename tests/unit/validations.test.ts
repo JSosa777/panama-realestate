@@ -83,7 +83,11 @@ describe("createPropertySchema", () => {
     expect(createPropertySchema.parse(valid).codigoUbicacion).toBe("8A01");
   });
 
-  it.each([{ askingPrice: 0 }, { propertyNit: " " }, { codigoUbicacion: "" }, { codigoUbicacion: "80" }])(
+  it("accepts a property without NIT", () => {
+    expect(createPropertySchema.safeParse({ ...valid, propertyNit: "" }).success).toBe(true);
+  });
+
+  it.each([{ askingPrice: 0 }, { codigoUbicacion: "" }, { codigoUbicacion: "80" }])(
     "rejects %o",
     (change) => {
       expect(createPropertySchema.safeParse({ ...valid, ...change }).success).toBe(false);

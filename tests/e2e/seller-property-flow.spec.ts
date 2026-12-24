@@ -14,7 +14,6 @@ test("un vendedor crea una propiedad y la publica como anuncio visible", async (
   const unique = Date.now();
   await page.getByLabel("Número de finca (folio real)").fill(`E2E-${unique}`);
   await page.getByLabel("Código de ubicación").fill("8001");
-  await expect(page.getByRole("button", { name: "Siguiente" })).toBeDisabled();
   await page.getByLabel("NIT de la propiedad").fill("nit-secreto-e2e");
   await page.getByLabel("Provincia").click();
   await page.getByRole("option", { name: "Panamá", exact: true }).click();
@@ -63,6 +62,39 @@ test("un vendedor crea una propiedad y la publica como anuncio visible", async (
     await page.goto("/propiedades", { waitUntil: "load" });
     await expect(page.getByText(`[E2E] Propiedad de prueba ${unique}`)).toBeVisible({ timeout: 3_000 });
   }).toPass({ timeout: 30_000 });
+});
+
+test("una propiedad sin NIT se publica y avisa que la consulta tributaria no está disponible", async ({ page }) => {
+  await loginAs(page, DEMO_USERS.seller1);
+  await page.goto("/dashboard/propiedades/nueva");
+
+  const title = `[E2E] Sin NIT ${Date.now()}`;
+  await page.getByLabel("Número de finca (folio real)").fill(`E2E-SN-${Date.now()}`);
+  await page.getByLabel("Código de ubicación").fill("8001");
+  await page.getByLabel("Provincia").click();
+  await page.getByRole("option", { name: "Panamá", exact: true }).click();
+  await page.getByLabel("Distrito").fill("Panamá");
+  await page.getByLabel("Corregimiento").fill("Bella Vista");
+  await page.getByLabel("Dirección").fill("Calle sin NIT");
+  await page.getByRole("button", { name: "Siguiente" }).click();
+  await page.getByRole("button", { name: "Siguiente" }).click();
+  await page.getByLabel("Título del anuncio").fill(title);
+  await page.getByLabel("Precio de venta (USD)").fill("1000");
+  await page.getByRole("button", { name: "Siguiente" }).click();
+  await page.getByRole("button", { name: /^Privada/ }).click();
+  await page.getByRole("button", { name: "Siguiente" }).click();
+  await expect(page.getByText("NIT: No indicado")).toBeVisible();
+  await page.getByRole("button", { name: "Publicar propiedad" }).click();
+
+  await page.getByRole("link", { name: title }).click();
+  await expect(page.getByTestId("tax-unavailable")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Mostrar" })).toHaveCount(0);
+
+  // Adding it later makes the lookup available.
+  await page.getByLabel("NIT de la propiedad (opcional)").fill("agregado-despues");
+  await page.getByRole("button", { name: "Guardar" }).click();
+  await expect(page.getByTestId("tax-unavailable")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Mostrar" })).toBeVisible();
 });
 
 test("la finca solo se repite si cambia el código de ubicación", async ({ page }) => {

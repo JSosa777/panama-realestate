@@ -13,7 +13,8 @@ const nitSchema = z.string().trim().max(100);
 export const propertyIdentificationSchema = z.object({
   fincaNumber: z.string().trim().min(1, "El número de finca es requerido").max(50),
   codigoUbicacion: codigoUbicacionSchema,
-  propertyNit: nitSchema.min(1, "El NIT de la propiedad es requerido"),
+  /** Optional: without it nobody can look up the property in e-Tax. */
+  propertyNit: nitSchema,
   province: z.string().trim().min(1, "La provincia es requerida"),
   district: z.string().trim().min(1, "El distrito es requerido"),
   corregimiento: z.string().trim().min(1, "El corregimiento es requerido"),

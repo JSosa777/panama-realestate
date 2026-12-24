@@ -63,7 +63,7 @@ export async function createProperty(
       ownerUserId: session.user.id,
       fincaNumber: data.fincaNumber,
       codigoUbicacion: data.codigoUbicacion,
-      propertyNit: encryptSecret(data.propertyNit),
+      propertyNit: data.propertyNit ? encryptSecret(data.propertyNit) : null,
       province: data.province,
       district: data.district,
       corregimiento: data.corregimiento,
