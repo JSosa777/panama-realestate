@@ -42,7 +42,10 @@ export default async function PropertyDetailPage({ params }: PageProps<"/propied
 
       <div className="grid gap-8 lg:grid-cols-[1fr_320px]">
         <div>
-          <Badge variant="outline" className="mb-3">{PROPERTY_TYPE_LABELS[property.propertyType]}</Badge>
+          <div className="mb-3 flex flex-wrap gap-2">
+            <Badge variant="outline">{PROPERTY_TYPE_LABELS[property.propertyType]}</Badge>
+            {listing.isDemo && <Badge variant="amber">Demostración</Badge>}
+          </div>
           <h1 className="text-2xl font-bold text-navy sm:text-3xl">{listing.title}</h1>
           <p className="mt-2 flex items-center gap-1 text-slate-500">
             <MapPin className="h-4 w-4" /> {property.address}, {property.corregimiento}, {property.district}, {property.province}

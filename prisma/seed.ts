@@ -71,7 +71,7 @@ async function main() {
       parkingSpaces: 2,
       isPH: true,
       phName: "PH Torre Azul",
-      title: "[DEMO] Apartamento moderno en Bella Vista con vista a la ciudad",
+      title: "Apartamento moderno en Bella Vista con vista a la ciudad",
       description: "Apartamento de 3 recámaras en propiedad horizontal, remodelado, con dos puestos de estacionamiento. Dato de demostración.",
       askingPrice: 285000,
       photos: [
@@ -95,11 +95,11 @@ async function main() {
       bedrooms: 4,
       bathrooms: 3,
       parkingSpaces: 2,
-      title: "[DEMO] Casa familiar en Arraiján con amplio jardín",
+      title: "Casa familiar en Arraiján con amplio jardín",
       description: "Casa de dos plantas en urbanización residencial cerrada, cuatro recámaras y patio amplio. Dato de demostración.",
       askingPrice: 165000,
       photos: [
-        unsplash("1583608205776-bfd35f0d9f83"),
+        unsplash("1523217582562-09d0def993a6"),
         unsplash("1586023492125-27b2c045efd7"),
         unsplash("1556911220-bff31c812dba"),
       ],
@@ -114,7 +114,7 @@ async function main() {
       address: "Av. principal, Local 5, Plaza Comercial Norte",
       propertyType: "LOCAL_COMERCIAL",
       constructionArea: 90,
-      title: "[DEMO] Local comercial en plaza de alto tráfico",
+      title: "Local comercial en plaza de alto tráfico",
       description: "Local comercial en esquina, ideal para negocio de atención al público. Propiedad de vendedor corporativo. Dato de demostración.",
       askingPrice: 220000,
       photos: [
@@ -132,7 +132,7 @@ async function main() {
       address: "Urbanización Los Andes, Oficina 301",
       propertyType: "OFICINA",
       constructionArea: 60,
-      title: "[DEMO] Oficina equipada en David, Chiriquí",
+      title: "Oficina equipada en David, Chiriquí",
       description: "Oficina en edificio corporativo, lista para ocupar, con recepción compartida. Dato de demostración.",
       askingPrice: 95000,
       photos: [
@@ -151,7 +151,7 @@ async function main() {
       address: "Carretera nacional, km 103, finca rústica",
       propertyType: "TERRENO",
       landArea: 5000,
-      title: "[DEMO] Terreno rústico cerca de la costa",
+      title: "Terreno rústico cerca de la costa",
       description: "Terreno de 5,000 m² apto para proyecto residencial o agrícola. Dato de demostración.",
       askingPrice: 75000,
       photos: [
@@ -173,7 +173,7 @@ async function main() {
       bedrooms: 3,
       bathrooms: 2,
       parkingSpaces: 1,
-      title: "[DEMO] Casa de una planta en Parque Lefevre",
+      title: "Casa de una planta en Parque Lefevre",
       description: "Casa de una sola planta, tres recámaras, cercana a vías principales. Dato de demostración.",
       askingPrice: 145000,
       photos: [

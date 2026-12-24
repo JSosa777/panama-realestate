@@ -21,7 +21,7 @@ export default async function PropertiesPage({
       <h1 className="text-2xl font-semibold text-navy">Propiedades</h1>
       <p className="mt-1 text-sm text-slate-500">{total} propiedades publicadas</p>
 
-      <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-[280px_1fr]">
+      <div className="mt-6 grid grid-cols-1 gap-6 lg:gap-8 lg:grid-cols-[280px_1fr]">
         <FiltersForm current={flat} />
 
         <div>

@@ -1,13 +1,32 @@
 import { prisma } from "@/lib/prisma";
+import { DEMO_EMAIL_DOMAIN } from "@/lib/constants";
 import type { Prisma, PropertyType } from "@prisma/client";
 
-export async function getFeaturedListings(limit = 6) {
-  return prisma.listing.findMany({
-    where: { visibility: "PUBLICA", status: "PUBLICADA" },
-    include: { property: true },
+const WITH_PROPERTY = {
+  property: { include: { owner: { select: { email: true } } }, omit: { propertyNit: true } },
+} satisfies Prisma.ListingInclude;
+
+type ListingRow = Prisma.ListingGetPayload<{ include: typeof WITH_PROPERTY }>;
+
+/** Listings of demo accounts are fictitious and labelled as such. The owner's email goes no further. */
+function toPublicListing({ property: { owner, ...property }, ...listing }: ListingRow) {
+  return { ...listing, property, isDemo: owner.email.endsWith(DEMO_EMAIL_DOMAIN) };
+}
+
+export type PublicListing = ReturnType<typeof toPublicListing>;
+
+export async function getFeaturedListings(limit: number, { withPhotos = false } = {}) {
+  const listings = await prisma.listing.findMany({
+    where: {
+      visibility: "PUBLICA",
+      status: "PUBLICADA",
+      ...(withPhotos ? { property: { photos: { isEmpty: false } } } : {}),
+    },
+    include: WITH_PROPERTY,
     orderBy: { createdAt: "desc" },
     take: limit,
   });
+  return listings.map(toPublicListing);
 }
 
 export interface ListingFilters {
@@ -61,7 +80,7 @@ export async function searchListings(filters: ListingFilters) {
   const [listings, total] = await Promise.all([
     prisma.listing.findMany({
       where,
-      include: { property: true },
+      include: WITH_PROPERTY,
       orderBy,
       skip: (page - 1) * PAGE_SIZE,
       take: PAGE_SIZE,
@@ -69,12 +88,19 @@ export async function searchListings(filters: ListingFilters) {
     prisma.listing.count({ where }),
   ]);
 
-  return { listings, total, pageSize: PAGE_SIZE, page, totalPages: Math.max(1, Math.ceil(total / PAGE_SIZE)) };
+  return {
+    listings: listings.map(toPublicListing),
+    total,
+    pageSize: PAGE_SIZE,
+    page,
+    totalPages: Math.max(1, Math.ceil(total / PAGE_SIZE)),
+  };
 }
 
 export async function getListingDetail(listingId: string) {
-  return prisma.listing.findUnique({
+  const listing = await prisma.listing.findUnique({
     where: { id: listingId },
-    include: { property: true },
+    include: WITH_PROPERTY,
   });
+  return listing && toPublicListing(listing);
 }

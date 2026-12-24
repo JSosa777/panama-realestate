@@ -65,3 +65,21 @@ test("el panel de administración tiene un menú móvil", async ({ page }) => {
   await expect(page).toHaveURL(/\/admin\/usuarios$/);
   await expect(page.getByRole("heading", { name: "Usuarios" })).toBeVisible();
 });
+
+test("los filtros están plegados en móvil y se abren a pedido", async ({ page }) => {
+  await page.goto("/propiedades");
+  const toggle = page.getByRole("button", { name: /^Filtros/ });
+  const apply = page.getByRole("button", { name: "Aplicar filtros" });
+
+  await expect(apply).toBeHidden();
+  await expect(page.locator("main a[href^='/propiedades/']").first()).toBeInViewport();
+
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await page.getByPlaceholder("Mín").first().fill("200000");
+  await apply.click();
+
+  await expect(page).toHaveURL(/minPrice=200000/);
+  await expect(apply).toBeHidden();
+  await expect(toggle).toHaveText("Filtros (1)");
+});

@@ -1,13 +1,13 @@
 import Image from "next/image";
 import Link from "next/link";
 import { BedDouble, Bath, Car, Ruler, MapPin } from "lucide-react";
-import type { Listing, Property } from "@prisma/client";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import type { PublicListing } from "@/lib/queries/listings";
 import { formatUSD } from "@/lib/utils";
 import { PROPERTY_TYPE_LABELS } from "@/lib/constants";
 
-export function PropertyCard({ listing }: { listing: Listing & { property: Omit<Property, "propertyNit"> } }) {
+export function PropertyCard({ listing }: { listing: PublicListing }) {
   const { property } = listing;
   return (
     <Link href={`/propiedades/${listing.id}`}>
@@ -49,7 +49,10 @@ export function PropertyCard({ listing }: { listing: Listing & { property: Omit<
               </span>
             )}
           </div>
-          <Badge variant="outline" className="w-fit mt-1">{PROPERTY_TYPE_LABELS[property.propertyType]}</Badge>
+          <div className="mt-1 flex flex-wrap gap-2">
+            <Badge variant="outline">{PROPERTY_TYPE_LABELS[property.propertyType]}</Badge>
+            {listing.isDemo && <Badge variant="amber">Demostración</Badge>}
+          </div>
         </CardContent>
       </Card>
     </Link>

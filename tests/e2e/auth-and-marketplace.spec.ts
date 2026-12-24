@@ -40,6 +40,22 @@ test.describe("Autenticación y mercado público", () => {
     }).toPass();
   });
 
+  test("la portada enlaza fotos de anuncios y los de demostración llevan su etiqueta", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByTestId("hero-collage").getByRole("link")).toHaveCount(3);
+    await expect(page.getByText("[DEMO]")).toHaveCount(0);
+    await page.getByTestId("hero-collage").getByRole("link").first().click();
+    await page.waitForURL(/propiedades\/c/);
+    await expect(page.getByText("Demostración", { exact: true })).toBeVisible();
+    expect(await page.content()).not.toContain("@demo.panama-inmuebles.local");
+  });
+
+  test("en escritorio los filtros siempre están visibles", async ({ page }) => {
+    await page.goto("/propiedades");
+    await expect(page.getByRole("button", { name: "Aplicar filtros" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Filtros/ })).toBeHidden();
+  });
+
   test("los filtros inválidos en la URL se ignoran", async ({ page }) => {
     const response = await page.goto("/propiedades?propertyType=foo&page=-1&minPrice=abc&sort=x");
     expect(response?.status()).toBe(200);

@@ -1,30 +1,37 @@
 import Link from "next/link";
 import { Search, FileText, CheckCircle2, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { HeroCollage } from "@/components/hero-collage";
 import { PropertyCard } from "@/components/property-card";
 import { getFeaturedListings } from "@/lib/queries/listings";
 
 export default async function HomePage() {
-  const featured = await getFeaturedListings(6);
+  const [featured, collage] = await Promise.all([
+    getFeaturedListings(6),
+    getFeaturedListings(3, { withPhotos: true }),
+  ]);
 
   return (
     <div>
       <section className="bg-navy">
-        <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8 text-center">
-          <h1 className="text-3xl font-bold text-white sm:text-5xl text-balance">
-            Compra y vende propiedades en Panamá, de principio a fin.
-          </h1>
-          <p className="mt-4 text-lg text-white/70 max-w-2xl mx-auto">
-            Encuentra tu próxima propiedad o administra tu compraventa inmobiliaria desde una sola plataforma.
-          </p>
-          <div className="mt-8 flex flex-col sm:flex-row gap-3 justify-center">
-            <Button size="lg" variant="teal" asChild>
-              <Link href="/propiedades">Explorar propiedades</Link>
-            </Button>
-            <Button size="lg" variant="secondary" asChild>
-              <Link href="/dashboard/transacciones/nueva-privada">Iniciar una transacción</Link>
-            </Button>
+        <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 py-14 sm:px-6 lg:grid-cols-2 lg:gap-14 lg:px-8 lg:py-20">
+          <div className="text-center lg:text-left">
+            <h1 className="text-3xl font-bold text-white sm:text-5xl text-balance">
+              Compra y vende propiedades en Panamá, de principio a fin.
+            </h1>
+            <p className="mx-auto mt-4 max-w-2xl text-lg text-white/70 lg:mx-0">
+              Encuentra tu próxima propiedad o administra tu compraventa inmobiliaria desde una sola plataforma.
+            </p>
+            <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row lg:justify-start">
+              <Button size="lg" variant="teal" asChild>
+                <Link href="/propiedades">Explorar propiedades</Link>
+              </Button>
+              <Button size="lg" variant="secondary" asChild>
+                <Link href="/dashboard/transacciones/nueva-privada">Iniciar una transacción</Link>
+              </Button>
+            </div>
           </div>
+          <HeroCollage listings={collage} />
         </div>
       </section>
 
