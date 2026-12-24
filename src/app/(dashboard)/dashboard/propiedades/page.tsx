@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableHeader, TableHead, TableBody, TableRow, TableCell } from "@/components/ui/table";
 import { formatUSD } from "@/lib/utils";
 import { PROPERTY_TYPE_LABELS, LISTING_STATUS_LABELS } from "@/lib/constants";
+import { LISTING_STATUS_VARIANTS } from "@/lib/status-variants";
 import { Plus } from "lucide-react";
 
 export default async function MyPropertiesPage() {
@@ -54,11 +55,17 @@ export default async function MyPropertiesPage() {
                   </TableCell>
                   <TableCell>{PROPERTY_TYPE_LABELS[p.propertyType]}</TableCell>
                   <TableCell>
-                    <Badge variant={p.listing?.visibility === "PRIVADA" ? "amber" : "teal"}>
+                    <Badge variant="outline">
                       {p.listing?.visibility === "PRIVADA" ? "Privada" : "Pública"}
                     </Badge>
                   </TableCell>
-                  <TableCell>{p.listing ? LISTING_STATUS_LABELS[p.listing.status] : "—"}</TableCell>
+                  <TableCell>
+                    {p.listing ? (
+                      <Badge variant={LISTING_STATUS_VARIANTS[p.listing.status]}>{LISTING_STATUS_LABELS[p.listing.status]}</Badge>
+                    ) : (
+                      "—"
+                    )}
+                  </TableCell>
                   <TableCell>{p.listing ? formatUSD(p.listing.askingPrice.toString()) : "—"}</TableCell>
                 </TableRow>
               ))}

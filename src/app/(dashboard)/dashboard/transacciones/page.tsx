@@ -6,8 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Table, TableHeader, TableHead, TableBody, TableRow, TableCell } from "@/components/ui/table";
 import { formatUSD } from "@/lib/utils";
-import { transactionStatusLabel } from "@/lib/constants";
-import { stageForStatus } from "@/lib/state-machine";
+import { StageBar, TransactionStatusBadge } from "@/components/transaction/stage-progress";
 import { Plus } from "lucide-react";
 
 export default async function MyTransactionsPage() {
@@ -59,7 +58,7 @@ export default async function MyTransactionsPage() {
                     <Badge variant="outline">{tx.buyerId === session.user.id ? "Comprador" : "Vendedor"}</Badge>
                   </TableCell>
                   <TableCell>
-                    <Badge>{stageForStatus(tx.status)}/10 · {transactionStatusLabel(tx)}</Badge>
+                    <TransactionStatusBadge transaction={tx} /><StageBar status={tx.status} className="mt-2" />
                   </TableCell>
                   <TableCell className="font-medium">{formatUSD(tx.purchasePrice.toString())}</TableCell>
                 </TableRow>

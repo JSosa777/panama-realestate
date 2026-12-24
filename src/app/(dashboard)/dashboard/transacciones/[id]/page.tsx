@@ -8,13 +8,12 @@ import { timeLeft } from "@/lib/holidays";
 import { prisma } from "@/lib/prisma";
 import { requiredDocumentTypes } from "@/lib/checklist";
 import { availableTransitions, CANCELABLE_STATUSES } from "@/lib/state-machine";
-import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { formatUSD, formatDate, formatDateTime } from "@/lib/utils";
 import { isEmailConfigured } from "@/lib/email";
 import { transactionStatusLabel } from "@/lib/constants";
-import { StageProgress } from "@/components/transaction/stage-progress";
+import { StageProgress, TransactionStatusBadge } from "@/components/transaction/stage-progress";
 import { DocumentsPanel } from "@/components/transaction/documents-panel";
 import { TasksPanel } from "@/components/transaction/tasks-panel";
 import { ContractPanel } from "@/components/transaction/contract-panel";
@@ -109,7 +108,7 @@ export default async function TransactionDetailPage({ params, searchParams }: Pa
             </div>
             <div className="text-right">
               <p className="text-2xl font-bold text-teal">{formatUSD(transaction.purchasePrice.toString())}</p>
-              <Badge className="mt-1">{transactionStatusLabel(transaction)}</Badge>
+              <TransactionStatusBadge transaction={transaction} className="mt-1" />
             </div>
           </div>
 

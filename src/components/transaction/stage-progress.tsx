@@ -1,7 +1,9 @@
 import { CheckCircle2, Circle } from "lucide-react";
-import { TRANSACTION_STAGES } from "@/lib/constants";
+import { Badge } from "@/components/ui/badge";
+import { TRANSACTION_STAGES, transactionStatusLabel } from "@/lib/constants";
 import { stageForStatus } from "@/lib/state-machine";
-import type { TransactionStatus } from "@prisma/client";
+import { TRANSACTION_STATUS_VARIANTS } from "@/lib/status-variants";
+import type { CancellationReason, TransactionStatus } from "@prisma/client";
 import { cn } from "@/lib/utils";
 
 export function StageProgress({ status }: { status: TransactionStatus }) {
@@ -9,7 +11,7 @@ export function StageProgress({ status }: { status: TransactionStatus }) {
 
   return (
     <div className="overflow-x-auto">
-      <div className="flex min-w-[700px] items-center">
+      <div className="flex min-w-[700px] items-start">
         {TRANSACTION_STAGES.map((s, i) => {
           const done = currentStage > s.stage;
           const active = currentStage === s.stage;
@@ -32,5 +34,42 @@ export function StageProgress({ status }: { status: TransactionStatus }) {
         })}
       </div>
     </div>
+  );
+}
+
+/** Compact variant for list rows. A cancelled transaction has no stage to show. */
+export function StageBar({ status, className }: { status: TransactionStatus; className?: string }) {
+  if (status === "CANCELLED") return null;
+  const stage = stageForStatus(status);
+  const total = TRANSACTION_STAGES.length;
+
+  return (
+    <div className={cn("flex items-center gap-2", className)}>
+      <div
+        role="progressbar"
+        aria-label={`Etapa ${stage} de ${total}`}
+        aria-valuemin={0}
+        aria-valuemax={total}
+        aria-valuenow={stage}
+        className="h-1.5 w-24 flex-shrink-0 overflow-hidden rounded-full bg-border"
+      >
+        <div className="h-full rounded-full bg-teal" style={{ width: `${(stage / total) * 100}%` }} />
+      </div>
+      <span className="whitespace-nowrap text-xs text-slate-500">Etapa {stage}/{total}</span>
+    </div>
+  );
+}
+
+export function TransactionStatusBadge({
+  transaction,
+  className,
+}: {
+  transaction: { status: TransactionStatus; cancellationReason: CancellationReason | null };
+  className?: string;
+}) {
+  return (
+    <Badge variant={TRANSACTION_STATUS_VARIANTS[transaction.status]} className={className}>
+      {transactionStatusLabel(transaction)}
+    </Badge>
   );
 }

@@ -145,7 +145,7 @@ export function EscrowPanel(props: EscrowPanelProps) {
                   ) : waiting && step.dueAt ? (
                     <Badge variant="amber">{timeLeft(step.dueAt)}</Badge>
                   ) : (
-                    <Badge variant="outline">{missed === step.key ? "No cumplido" : "Pendiente"}</Badge>
+                    <Badge variant={missed === step.key ? "red" : "outline"}>{missed === step.key ? "No cumplido" : "Pendiente"}</Badge>
                   )}
                 </div>
                 {step.dueAt && !step.doneAt && (

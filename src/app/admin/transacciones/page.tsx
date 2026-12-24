@@ -1,11 +1,9 @@
 import Link from "next/link";
 import { expireOverdueEscrows } from "@/lib/escrow-expiry";
 import { prisma } from "@/lib/prisma";
-import { Badge } from "@/components/ui/badge";
 import { Table, TableHeader, TableHead, TableBody, TableRow, TableCell } from "@/components/ui/table";
 import { formatUSD, formatDate } from "@/lib/utils";
-import { transactionStatusLabel } from "@/lib/constants";
-import { stageForStatus } from "@/lib/state-machine";
+import { StageBar, TransactionStatusBadge } from "@/components/transaction/stage-progress";
 
 export default async function AdminTransactionsPage() {
   await expireOverdueEscrows();
@@ -41,7 +39,7 @@ export default async function AdminTransactionsPage() {
                 <TableCell className="text-sm text-slate-500">{tx.property.address}</TableCell>
                 <TableCell className="text-sm">{tx.buyer.name}</TableCell>
                 <TableCell className="text-sm">{tx.seller.name}</TableCell>
-                <TableCell><Badge>{stageForStatus(tx.status)}/10 · {transactionStatusLabel(tx)}</Badge></TableCell>
+                <TableCell><TransactionStatusBadge transaction={tx} /><StageBar status={tx.status} className="mt-2" /></TableCell>
                 <TableCell className="font-medium">{formatUSD(tx.purchasePrice.toString())}</TableCell>
                 <TableCell className="text-xs text-slate-400">{formatDate(tx.updatedAt)}</TableCell>
               </TableRow>

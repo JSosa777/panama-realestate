@@ -3,9 +3,11 @@
 import { useState, useTransition } from "react";
 import { Copy, Link2 } from "lucide-react";
 import { createInvitationLink } from "@/actions/invitations";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
+import { INVITATION_STATUS_VARIANTS } from "@/lib/status-variants";
 import { formatDate } from "@/lib/utils";
 
 export function InvitationPanel({
@@ -50,7 +52,10 @@ export function InvitationPanel({
 
   return (
     <div className="space-y-3 rounded-md border border-amber/30 bg-amber-light p-4 text-sm text-amber-900">
-      <p className="font-medium">Falta que la contraparte acepte la invitación</p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="font-medium">Falta que la contraparte acepte la invitación</p>
+        <Badge variant={INVITATION_STATUS_VARIANTS[expired ? "EXPIRED" : "PENDING"]}>{expired ? "Expirada" : "Pendiente"}</Badge>
+      </div>
       <p>
         Invitaste a <strong>{email}</strong> como {role === "BUYER" ? "comprador" : "vendedor"}.{" "}
         {emailEnabled

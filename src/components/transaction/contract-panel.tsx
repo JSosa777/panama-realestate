@@ -13,11 +13,13 @@ import { SubmitButton } from "@/components/forms/submit-button";
 import { useToast } from "@/components/ui/toast";
 import { formatDate, formatUSD } from "@/lib/utils";
 import { CONTRACT_STATUS_LABELS } from "@/lib/constants";
+import { CONTRACT_STATUS_VARIANTS } from "@/lib/status-variants";
+import type { ContractStatus } from "@prisma/client";
 
 interface ContractRow {
   id: string;
   version: number;
-  status: string;
+  status: ContractStatus;
   depositAmount: string;
   depositPercentage: string;
   createdAt: Date;
@@ -141,8 +143,6 @@ function ContractVersionRow({
     });
   }
 
-  const statusVariant = contract.status === "FIRMADO" ? "teal" : contract.status === "APROBADO" ? "teal" : contract.status === "EN_REVISION" ? "amber" : "outline";
-
   return (
     <div className="rounded-md border border-border p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -156,7 +156,7 @@ function ContractVersionRow({
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <Badge variant={statusVariant}>{CONTRACT_STATUS_LABELS[contract.status] ?? contract.status}</Badge>
+          <Badge variant={CONTRACT_STATUS_VARIANTS[contract.status]}>{CONTRACT_STATUS_LABELS[contract.status]}</Badge>
           <Button variant="ghost" size="icon" asChild>
             <a href={`/api/contracts/${contract.id}`} target="_blank" rel="noreferrer" aria-label={`Descargar versión ${contract.version}`}>
               <Download className="h-4 w-4" />

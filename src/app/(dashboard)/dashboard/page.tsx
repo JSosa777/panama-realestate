@@ -1,20 +1,19 @@
 import Link from "next/link";
+import { Building2, FileText, ListTodo, type LucideIcon } from "lucide-react";
 import { UpcomingAppointments } from "@/components/transaction/upcoming-appointments";
 import { requireSession } from "@/lib/access";
 import { expireOverdueEscrows } from "@/lib/escrow-expiry";
 import { prisma } from "@/lib/prisma";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { formatUSD } from "@/lib/utils";
-import { transactionStatusLabel } from "@/lib/constants";
-import { stageForStatus } from "@/lib/state-machine";
+import { cn, formatUSD } from "@/lib/utils";
+import { StageBar, TransactionStatusBadge } from "@/components/transaction/stage-progress";
 
 export default async function DashboardHomePage() {
   const session = await requireSession();
   const userId = session.user.id;
   await expireOverdueEscrows();
 
-  const [myProperties, myTransactions, pendingTasks] = await Promise.all([
+  const [myProperties, myTransactions, activeCount, pendingTasks] = await Promise.all([
     prisma.property.count({ where: { ownerUserId: userId } }),
     prisma.transaction.findMany({
       where: { OR: [{ buyerId: userId }, { sellerId: userId }] },
@@ -22,12 +21,13 @@ export default async function DashboardHomePage() {
       orderBy: { updatedAt: "desc" },
       take: 5,
     }),
+    prisma.transaction.count({
+      where: { OR: [{ buyerId: userId }, { sellerId: userId }], status: { notIn: ["CLOSED", "CANCELLED"] } },
+    }),
     prisma.transactionTask.count({
       where: { assignedTo: userId, status: { in: ["PENDIENTE", "EN_PROGRESO"] } },
     }),
   ]);
-
-  const activeCount = myTransactions.filter((t) => !["CLOSED", "CANCELLED"].includes(t.status)).length;
 
   return (
     <div className="space-y-8">
@@ -37,18 +37,9 @@ export default async function DashboardHomePage() {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-3">
-        <Card><CardContent className="p-5">
-          <p className="text-sm text-slate-500">Propiedades mías</p>
-          <p className="text-3xl font-bold text-navy mt-1">{myProperties}</p>
-        </CardContent></Card>
-        <Card><CardContent className="p-5">
-          <p className="text-sm text-slate-500">Transacciones activas</p>
-          <p className="text-3xl font-bold text-navy mt-1">{activeCount}</p>
-        </CardContent></Card>
-        <Card><CardContent className="p-5">
-          <p className="text-sm text-slate-500">Tareas pendientes</p>
-          <p className="text-3xl font-bold text-navy mt-1">{pendingTasks}</p>
-        </CardContent></Card>
+        <StatCard icon={Building2} label="Propiedades mías" value={myProperties} href="/dashboard/propiedades" />
+        <StatCard icon={FileText} label="Transacciones activas" value={activeCount} href="/dashboard/transacciones" />
+        <StatCard icon={ListTodo} label="Tareas pendientes" value={pendingTasks} highlight={pendingTasks > 0} />
       </div>
 
       <UpcomingAppointments where={{ OR: [{ buyerId: userId }, { sellerId: userId }, { representativeId: userId }] }} />
@@ -65,15 +56,16 @@ export default async function DashboardHomePage() {
             <Link
               key={tx.id}
               href={`/dashboard/transacciones/${tx.id}`}
-              className="flex items-center justify-between rounded-md border border-border p-3 hover:bg-surface"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border p-3 hover:bg-surface"
             >
               <div>
                 <p className="font-medium text-navy">{tx.reference}</p>
-                <p className="text-xs text-slate-500">{tx.property.address} · Etapa {stageForStatus(tx.status)}/10</p>
+                <p className="text-xs text-slate-500">{tx.property.address}</p>
+                <StageBar status={tx.status} className="mt-2" />
               </div>
-              <div className="text-right">
+              <div className="sm:text-right">
                 <p className="font-semibold text-teal">{formatUSD(tx.purchasePrice.toString())}</p>
-                <Badge variant="outline" className="mt-1">{transactionStatusLabel(tx)}</Badge>
+                <TransactionStatusBadge transaction={tx} className="mt-1" />
               </div>
             </Link>
           ))}
@@ -81,4 +73,39 @@ export default async function DashboardHomePage() {
       </Card>
     </div>
   );
+}
+
+function StatCard({
+  icon: Icon,
+  label,
+  value,
+  href,
+  highlight,
+}: {
+  icon: LucideIcon;
+  label: string;
+  value: number;
+  href?: string;
+  /** Amber instead of teal: something is waiting on the user. */
+  highlight?: boolean;
+}) {
+  const card = (
+    <Card className={cn("h-full", href && "transition-shadow hover:shadow-md")}>
+      <CardContent className="flex items-center gap-4 p-5">
+        <div
+          className={cn(
+            "flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full",
+            highlight ? "bg-amber-light text-amber" : "bg-teal-light text-teal",
+          )}
+        >
+          <Icon className="h-5 w-5" aria-hidden />
+        </div>
+        <div>
+          <p className="text-sm text-slate-500">{label}</p>
+          <p className="text-3xl font-bold text-navy">{value}</p>
+        </div>
+      </CardContent>
+    </Card>
+  );
+  return href ? <Link href={href}>{card}</Link> : card;
 }

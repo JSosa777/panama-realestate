@@ -11,6 +11,7 @@ import { SubmitButton } from "@/components/forms/submit-button";
 import { useToast } from "@/components/ui/toast";
 import { formatUSD, formatDateTime } from "@/lib/utils";
 import { DEPOSIT_STATUS_LABELS } from "@/lib/constants";
+import { DEPOSIT_STATUS_VARIANTS } from "@/lib/status-variants";
 import type { DepositStatus } from "@prisma/client";
 
 interface DepositRow {
@@ -101,7 +102,6 @@ function DepositRowItem({ deposit, isAdmin }: { deposit: DepositRow; isAdmin: bo
     if (state?.error) toast({ title: "Error", description: state.error, variant: "error" });
   }, [state, toast]);
 
-  const variant = deposit.status === "CONFIRMADO" ? "teal" : deposit.status === "RECHAZADO" ? "red" : "amber";
   const pending = deposit.status === "REPORTADO" || deposit.status === "EN_REVISION";
 
   return (
@@ -117,7 +117,7 @@ function DepositRowItem({ deposit, isAdmin }: { deposit: DepositRow; isAdmin: bo
           )}
           {deposit.rejectionNote && <p className="text-xs text-red mt-1">Motivo: {deposit.rejectionNote}</p>}
         </div>
-        <Badge variant={variant}>{DEPOSIT_STATUS_LABELS[deposit.status]}</Badge>
+        <Badge variant={DEPOSIT_STATUS_VARIANTS[deposit.status]}>{DEPOSIT_STATUS_LABELS[deposit.status]}</Badge>
       </div>
       {isAdmin && pending && (
         <form action={formAction} className="mt-3 space-y-2">

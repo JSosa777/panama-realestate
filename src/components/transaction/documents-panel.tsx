@@ -13,6 +13,7 @@ import { SubmitButton } from "@/components/forms/submit-button";
 import { useToast } from "@/components/ui/toast";
 import { formatDateTime } from "@/lib/utils";
 import { DOCUMENT_TYPE_LABELS, DOCUMENT_STATUS_LABELS, MAX_UPLOAD_LABEL } from "@/lib/constants";
+import { DOCUMENT_STATUS_VARIANTS } from "@/lib/status-variants";
 import type { DocumentType, DocumentStatus } from "@prisma/client";
 
 interface DocRow {
@@ -87,8 +88,7 @@ export function DocumentsPanel({
 }
 
 function StatusBadge({ status }: { status: DocumentStatus }) {
-  const variant = status === "APROBADO" ? "teal" : status === "RECHAZADO" ? "red" : status === "EN_REVISION" ? "amber" : "outline";
-  return <Badge variant={variant}>{DOCUMENT_STATUS_LABELS[status]}</Badge>;
+  return <Badge variant={DOCUMENT_STATUS_VARIANTS[status]}>{DOCUMENT_STATUS_LABELS[status]}</Badge>;
 }
 
 function UploadDialog({ transactionId, documentType }: { transactionId: string; documentType: DocumentType }) {
