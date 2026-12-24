@@ -32,7 +32,6 @@ async function main() {
   type SeedListing = {
     owner: string;
     fincaNumber: string;
-    registryIdentifier: string;
     province: string;
     district: string;
     corregimiento: string;
@@ -54,8 +53,7 @@ async function main() {
   const listingsData: SeedListing[] = [
     {
       owner: seller1.id,
-      fincaNumber: "FD-100234",
-      registryIdentifier: "RP-2024-100234",
+      fincaNumber: "100234",
       province: "Panamá",
       district: "Panamá",
       corregimiento: "Bella Vista",
@@ -79,8 +77,7 @@ async function main() {
     },
     {
       owner: seller1.id,
-      fincaNumber: "FD-100987",
-      registryIdentifier: "RP-2023-100987",
+      fincaNumber: "100987",
       province: "Panamá Oeste",
       district: "Arraiján",
       corregimiento: "Vista Alegre",
@@ -102,8 +99,7 @@ async function main() {
     },
     {
       owner: seller2.id,
-      fincaNumber: "FD-200456",
-      registryIdentifier: "RP-2022-200456",
+      fincaNumber: "200456",
       province: "Panamá",
       district: "San Miguelito",
       corregimiento: "Belisario Porras",
@@ -120,8 +116,7 @@ async function main() {
     },
     {
       owner: seller2.id,
-      fincaNumber: "FD-200789",
-      registryIdentifier: "RP-2021-200789",
+      fincaNumber: "200789",
       province: "Chiriquí",
       district: "David",
       corregimiento: "David",
@@ -139,8 +134,7 @@ async function main() {
     },
     {
       owner: seller1.id,
-      fincaNumber: "FD-100555",
-      registryIdentifier: "RP-2020-100555",
+      fincaNumber: "100555",
       province: "Coclé",
       district: "Antón",
       corregimiento: "El Chirú",
@@ -157,8 +151,7 @@ async function main() {
     },
     {
       owner: seller2.id,
-      fincaNumber: "FD-200321",
-      registryIdentifier: "RP-2023-200321",
+      fincaNumber: "200321",
       province: "Panamá",
       district: "Panamá",
       corregimiento: "Parque Lefevre",
@@ -182,12 +175,11 @@ async function main() {
   const createdProperties = [];
   for (const l of listingsData) {
     const property = await prisma.property.upsert({
-      where: { registryIdentifier: l.registryIdentifier },
+      where: { fincaNumber: l.fincaNumber },
       update: { photos: l.photos },
       create: {
         ownerUserId: l.owner,
         fincaNumber: l.fincaNumber,
-        registryIdentifier: l.registryIdentifier,
         province: l.province,
         district: l.district,
         corregimiento: l.corregimiento,
@@ -224,12 +216,11 @@ async function main() {
 
   // Private (unlisted) property, used for one private transaction.
   const privateProperty = await prisma.property.upsert({
-    where: { registryIdentifier: "RP-2019-900111" },
+    where: { fincaNumber: "900111" },
     update: {},
     create: {
       ownerUserId: seller1.id,
-      fincaNumber: "FD-900111",
-      registryIdentifier: "RP-2019-900111",
+      fincaNumber: "900111",
       province: "Veraguas",
       district: "Santiago",
       corregimiento: "Santiago",

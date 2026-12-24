@@ -21,7 +21,6 @@ export async function createProperty(
 
   const parsed = createPropertySchema.safeParse({
     fincaNumber: formData.get("fincaNumber"),
-    registryIdentifier: formData.get("registryIdentifier"),
     propertyRuc: formData.get("propertyRuc") || "",
     propertyNit: formData.get("propertyNit") || "",
     province: formData.get("province"),
@@ -49,16 +48,15 @@ export async function createProperty(
   }
   const data = parsed.data;
 
-  const existing = await prisma.property.findUnique({ where: { registryIdentifier: data.registryIdentifier } });
+  const existing = await prisma.property.findUnique({ where: { fincaNumber: data.fincaNumber } });
   if (existing) {
-    return { success: false, error: "Ya existe una propiedad registrada con este folio real." };
+    return { success: false, error: "Ya existe una propiedad registrada con este número de finca." };
   }
 
   const property = await prisma.property.create({
     data: {
       ownerUserId: session.user.id,
       fincaNumber: data.fincaNumber,
-      registryIdentifier: data.registryIdentifier,
       propertyRuc: data.propertyRuc || null,
       propertyNit: data.propertyNit || null,
       province: data.province,

@@ -91,7 +91,6 @@ export async function createPrivateTransaction(
 
   const parsed = privateTransactionSchema.safeParse({
     fincaNumber: formData.get("fincaNumber"),
-    registryIdentifier: formData.get("registryIdentifier"),
     province: formData.get("province"),
     district: formData.get("district"),
     corregimiento: formData.get("corregimiento"),
@@ -118,9 +117,9 @@ export async function createPrivateTransaction(
   if (data.counterpartyEmail.toLowerCase() === session.user.email.toLowerCase()) {
     return { success: false, error: "La contraparte debe tener un correo distinto al tuyo." };
   }
-  const existing = await prisma.property.findUnique({ where: { registryIdentifier: data.registryIdentifier } });
+  const existing = await prisma.property.findUnique({ where: { fincaNumber: data.fincaNumber } });
   if (existing) {
-    return { success: false, error: "Ya existe una propiedad registrada con este folio real." };
+    return { success: false, error: "Ya existe una propiedad registrada con este número de finca." };
   }
 
   // Placeholder: when the inviter is the buyer, the real seller has not registered yet.
@@ -129,7 +128,6 @@ export async function createPrivateTransaction(
     data: {
       ownerUserId: session.user.id,
       fincaNumber: data.fincaNumber,
-      registryIdentifier: data.registryIdentifier,
       province: data.province,
       district: data.district,
       corregimiento: data.corregimiento,

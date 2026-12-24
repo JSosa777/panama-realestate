@@ -32,12 +32,8 @@ export function PrivateTransactionForm() {
         <CardHeader><CardTitle>Identificación de la propiedad</CardTitle></CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
-            <Label htmlFor="fincaNumber">Número de finca</Label>
-            <Input id="fincaNumber" name="fincaNumber" required />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="registryIdentifier">Folio real</Label>
-            <Input id="registryIdentifier" name="registryIdentifier" required />
+            <Label htmlFor="fincaNumber">Número de finca (folio real)</Label>
+            <Input id="fincaNumber" name="fincaNumber" required maxLength={50} />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="province">Provincia</Label>

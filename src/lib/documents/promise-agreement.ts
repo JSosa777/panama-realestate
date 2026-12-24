@@ -20,7 +20,6 @@ export interface PromiseAgreementData {
   sellerName: string;
   sellerEmail: string;
   fincaNumber: string;
-  registryIdentifier: string;
   province: string;
   district: string;
   corregimiento: string;
@@ -111,7 +110,7 @@ export function buildPromiseAgreementDocx(data: PromiseAgreementData): Promise<B
 
           ...clause(
             "SEGUNDA: IDENTIFICACIÓN DEL INMUEBLE",
-            `Finca número ${data.fincaNumber}, folio real / identificador registral ${data.registryIdentifier}, ubicada en ${data.address}, corregimiento de ${data.corregimiento}, distrito de ${data.district}, provincia de ${data.province}, República de Panamá. La información registral fue suministrada por las partes y se encuentra pendiente de verificación ante el Registro Público.`,
+            `Finca (folio real) número ${data.fincaNumber}, ubicada en ${data.address}, corregimiento de ${data.corregimiento}, distrito de ${data.district}, provincia de ${data.province}, República de Panamá. La información registral fue suministrada por las partes y se encuentra pendiente de verificación ante el Registro Público.`,
           ),
 
           ...clause(

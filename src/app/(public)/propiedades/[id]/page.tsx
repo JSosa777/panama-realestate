@@ -63,7 +63,7 @@ export default async function PropertyDetailPage({ params }: PageProps<"/propied
 
           <div className="mt-8 rounded-lg border border-border bg-surface/50 p-4 text-sm text-slate-500">
             <p className="font-medium text-navy">Identificación registral (declarada por el vendedor)</p>
-            <p className="mt-1">Finca: {property.fincaNumber} · Folio real: {property.registryIdentifier}</p>
+            <p className="mt-1">Número de finca (folio real): {property.fincaNumber}</p>
             <p className="mt-2 text-xs text-amber-700">
               Información proporcionada por el usuario. Pendiente de verificación registral.
             </p>

@@ -16,7 +16,7 @@ export default function ComoFuncionaPage() {
           <h2 className="mt-3 font-semibold text-navy">1. Encuentra o regístrate</h2>
           <p className="mt-2 text-sm text-slate-500">
             Explora propiedades públicas en el mercado, o regístrate para iniciar una transacción
-            privada usando el número de finca de una propiedad no listada.
+            privada usando el número de finca (folio real) de una propiedad no listada.
           </p>
         </div>
         <div>

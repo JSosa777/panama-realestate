@@ -199,8 +199,8 @@ model VerificationToken {
 model Property {
   id                 String       @id @default(cuid())
   ownerUserId        String
-  fincaNumber        String
-  registryIdentifier String       @unique
+  /// Also known as "folio real": the same registry number, not a second identifier.
+  fincaNumber        String       @unique
   propertyRuc        String?
   propertyNit        String?
   province           String

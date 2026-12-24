@@ -14,8 +14,7 @@ export const startTransactionFromListingSchema = z.object({
 });
 
 export const privateTransactionSchema = z.object({
-  fincaNumber: z.string().trim().min(1, "El número de finca es requerido"),
-  registryIdentifier: z.string().trim().min(1, "El folio real es requerido"),
+  fincaNumber: z.string().trim().min(1, "El número de finca es requerido").max(50),
   province: z.string().trim().min(1),
   district: z.string().trim().min(1),
   corregimiento: z.string().trim().min(1),

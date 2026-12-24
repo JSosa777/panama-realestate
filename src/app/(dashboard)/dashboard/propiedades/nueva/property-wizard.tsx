@@ -25,7 +25,6 @@ export function PropertyWizard() {
   const [step, setStep] = useState(0);
   const [form, setForm] = useState({
     fincaNumber: "",
-    registryIdentifier: "",
     propertyRuc: "",
     propertyNit: "",
     province: "",
@@ -52,7 +51,7 @@ export function PropertyWizard() {
   }
 
   const canNext = (() => {
-    if (step === 0) return form.fincaNumber && form.registryIdentifier && form.province && form.district && form.corregimiento && form.address;
+    if (step === 0) return form.fincaNumber && form.province && form.district && form.corregimiento && form.address;
     if (step === 1) return !!form.propertyType;
     if (step === 2) return form.title.length >= 5 && Number(form.askingPrice) > 0;
     return true;
@@ -89,10 +88,7 @@ export function PropertyWizard() {
 
             {step === 0 && (
               <div className="space-y-4">
-                <div className="grid grid-cols-2 gap-4">
-                  <Field label="Número de finca" value={form.fincaNumber} onChange={(v) => update("fincaNumber", v)} required />
-                  <Field label="Folio real / identificador registral" value={form.registryIdentifier} onChange={(v) => update("registryIdentifier", v)} required />
-                </div>
+                <Field label="Número de finca (folio real)" value={form.fincaNumber} onChange={(v) => update("fincaNumber", v)} required />
                 <div className="grid grid-cols-2 gap-4">
                   <Field label="RUC de la propiedad (opcional)" value={form.propertyRuc} onChange={(v) => update("propertyRuc", v)} />
                   <Field label="NIT de la propiedad (opcional)" value={form.propertyNit} onChange={(v) => update("propertyNit", v)} />
@@ -190,7 +186,7 @@ export function PropertyWizard() {
 
             {step === 4 && (
               <div className="space-y-2 text-sm text-slate-600">
-                <p><strong>Finca:</strong> {form.fincaNumber} · <strong>Folio real:</strong> {form.registryIdentifier}</p>
+                <p><strong>Número de finca (folio real):</strong> {form.fincaNumber}</p>
                 <p><strong>Ubicación:</strong> {form.address}, {form.corregimiento}, {form.district}, {form.province}</p>
                 <p><strong>Tipo:</strong> {PROPERTY_TYPE_LABELS[form.propertyType]}</p>
                 <p><strong>Título:</strong> {form.title}</p>

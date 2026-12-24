@@ -30,8 +30,7 @@ describe("loginSchema", () => {
 
 describe("privateTransactionSchema", () => {
   const valid = {
-    fincaNumber: "FD-1",
-    registryIdentifier: "RP-1",
+    fincaNumber: "100001",
     province: "Panamá",
     district: "Panamá",
     corregimiento: "Bella Vista",
@@ -66,8 +65,7 @@ describe("privateTransactionSchema", () => {
 describe("createPropertySchema", () => {
   it("rejects a non-positive asking price", () => {
     const result = createPropertySchema.safeParse({
-      fincaNumber: "FD-1",
-      registryIdentifier: "RP-1",
+      fincaNumber: "100001",
       province: "Panamá",
       district: "Panamá",
       corregimiento: "Bella Vista",

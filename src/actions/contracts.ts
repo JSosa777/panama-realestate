@@ -49,7 +49,6 @@ export async function generateContractVersion(
     sellerName: transaction.seller.name,
     sellerEmail: transaction.seller.email,
     fincaNumber: transaction.property.fincaNumber,
-    registryIdentifier: transaction.property.registryIdentifier,
     province: transaction.property.province,
     district: transaction.property.district,
     corregimiento: transaction.property.corregimiento,

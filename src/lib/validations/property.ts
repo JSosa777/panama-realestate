@@ -3,7 +3,6 @@ import { PropertyType } from "@prisma/client";
 
 export const propertyIdentificationSchema = z.object({
   fincaNumber: z.string().trim().min(1, "El número de finca es requerido").max(50),
-  registryIdentifier: z.string().trim().min(1, "El folio real / identificador registral es requerido").max(50),
   propertyRuc: z.string().trim().max(50).optional().or(z.literal("")),
   propertyNit: z.string().trim().max(50).optional().or(z.literal("")),
   province: z.string().trim().min(1, "La provincia es requerida"),
