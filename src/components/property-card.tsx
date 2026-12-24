@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { BedDouble, Bath, Car, Ruler, MapPin } from "lucide-react";
 import type { Listing, Property } from "@prisma/client";
@@ -11,8 +12,18 @@ export function PropertyCard({ listing }: { listing: Listing & { property: Prope
   return (
     <Link href={`/propiedades/${listing.id}`}>
       <Card className="overflow-hidden transition-shadow hover:shadow-md h-full flex flex-col">
-        <div className="h-44 w-full bg-gradient-to-br from-navy to-navy-light flex items-center justify-center text-white">
-          <span className="text-sm opacity-80">{PROPERTY_TYPE_LABELS[property.propertyType]}</span>
+        <div className="relative h-44 w-full bg-gradient-to-br from-navy to-navy-light flex items-center justify-center text-white">
+          {property.photos[0] ? (
+            <Image
+              src={property.photos[0]}
+              alt=""
+              fill
+              sizes="(min-width: 1280px) 400px, (min-width: 640px) 50vw, 100vw"
+              className="object-cover"
+            />
+          ) : (
+            <span className="text-sm opacity-80">{PROPERTY_TYPE_LABELS[property.propertyType]}</span>
+          )}
         </div>
         <CardContent className="flex flex-1 flex-col gap-2 p-4">
           <div className="flex items-start justify-between gap-2">

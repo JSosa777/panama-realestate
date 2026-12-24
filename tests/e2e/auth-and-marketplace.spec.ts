@@ -26,6 +26,20 @@ test.describe("Autenticación y mercado público", () => {
     await expect(page.locator("a[href^='/propiedades/']").first()).toBeVisible();
   });
 
+  test("los anuncios de demostración muestran fotos en la tarjeta y en el detalle", async ({ page }) => {
+    await page.goto("/propiedades?propertyType=APARTAMENTO");
+    const card = page.locator("a[href^='/propiedades/']", { hasText: "Bella Vista" });
+    await expect(card.locator("img")).toBeVisible();
+    await card.click();
+    await page.waitForURL(/propiedades\/c/);
+    const photos = page.getByRole("img", { name: /foto \d/ });
+    await expect(photos).toHaveCount(4);
+    await expect(async () => {
+      const widths = await photos.evaluateAll((els) => els.map((el) => (el as HTMLImageElement).naturalWidth));
+      expect(widths.every((w) => w > 0)).toBe(true);
+    }).toPass();
+  });
+
   test("los filtros inválidos en la URL se ignoran", async ({ page }) => {
     const response = await page.goto("/propiedades?propertyType=foo&page=-1&minPrice=abc&sort=x");
     expect(response?.status()).toBe(200);

@@ -8,6 +8,9 @@ const prisma = new PrismaClient({ adapter });
 
 const DEMO_PASSWORD = "Demo1234!";
 
+/** Illustrative stock photos (Unsplash License: free use, no attribution required). */
+const unsplash = (id: string) => `https://images.unsplash.com/photo-${id}?w=1600&q=80&fm=jpg&fit=max`;
+
 async function upsertUser(email: string, name: string, role: "ADMIN" | "BUYER" | "SELLER") {
   const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 10);
   return prisma.user.upsert({
@@ -45,6 +48,7 @@ async function main() {
     title: string;
     description: string;
     askingPrice: number;
+    photos: string[];
   };
 
   const listingsData: SeedListing[] = [
@@ -66,6 +70,12 @@ async function main() {
       title: "[DEMO] Apartamento moderno en Bella Vista con vista a la ciudad",
       description: "Apartamento de 3 recámaras en propiedad horizontal, remodelado, con dos puestos de estacionamiento. Dato de demostración.",
       askingPrice: 285000,
+      photos: [
+        unsplash("1560448204-e02f11c3d0e2"),
+        unsplash("1484154218962-a197022b5858"),
+        unsplash("1522708323590-d24dbb6b0267"),
+        unsplash("1545324418-cc1a3fa10c00"),
+      ],
     },
     {
       owner: seller1.id,
@@ -84,6 +94,11 @@ async function main() {
       title: "[DEMO] Casa familiar en Arraiján con amplio jardín",
       description: "Casa de dos plantas en urbanización residencial cerrada, cuatro recámaras y patio amplio. Dato de demostración.",
       askingPrice: 165000,
+      photos: [
+        unsplash("1583608205776-bfd35f0d9f83"),
+        unsplash("1586023492125-27b2c045efd7"),
+        unsplash("1556911220-bff31c812dba"),
+      ],
     },
     {
       owner: seller2.id,
@@ -98,6 +113,10 @@ async function main() {
       title: "[DEMO] Local comercial en plaza de alto tráfico",
       description: "Local comercial en esquina, ideal para negocio de atención al público. Propiedad de vendedor corporativo. Dato de demostración.",
       askingPrice: 220000,
+      photos: [
+        unsplash("1441986300917-64674bd600d8"),
+        unsplash("1567401893414-76b7b1e5a7a5"),
+      ],
     },
     {
       owner: seller2.id,
@@ -112,6 +131,11 @@ async function main() {
       title: "[DEMO] Oficina equipada en David, Chiriquí",
       description: "Oficina en edificio corporativo, lista para ocupar, con recepción compartida. Dato de demostración.",
       askingPrice: 95000,
+      photos: [
+        unsplash("1497366811353-6870744d04b2"),
+        unsplash("1497366216548-37526070297c"),
+        unsplash("1524758631624-e2822e304c36"),
+      ],
     },
     {
       owner: seller1.id,
@@ -126,6 +150,10 @@ async function main() {
       title: "[DEMO] Terreno rústico cerca de la costa",
       description: "Terreno de 5,000 m² apto para proyecto residencial o agrícola. Dato de demostración.",
       askingPrice: 75000,
+      photos: [
+        unsplash("1500382017468-9049fed747ef"),
+        unsplash("1507525428034-b723cf961d3e"),
+      ],
     },
     {
       owner: seller2.id,
@@ -144,6 +172,10 @@ async function main() {
       title: "[DEMO] Casa de una planta en Parque Lefevre",
       description: "Casa de una sola planta, tres recámaras, cercana a vías principales. Dato de demostración.",
       askingPrice: 145000,
+      photos: [
+        unsplash("1512917774080-9991f1c4c750"),
+        unsplash("1502672260266-1c1ef2d93688"),
+      ],
     },
   ];
 
@@ -151,7 +183,7 @@ async function main() {
   for (const l of listingsData) {
     const property = await prisma.property.upsert({
       where: { registryIdentifier: l.registryIdentifier },
-      update: {},
+      update: { photos: l.photos },
       create: {
         ownerUserId: l.owner,
         fincaNumber: l.fincaNumber,
@@ -170,6 +202,7 @@ async function main() {
         phName: l.phName,
         isCorporateSeller: l.owner === seller2.id,
         description: l.description,
+        photos: l.photos,
       },
     });
 
@@ -299,6 +332,8 @@ async function main() {
     [tx3, "Confirmar abono reportado por el comprador"],
     [tx4, "Confirmar características de la transacción (hipoteca)"],
   ] as const) {
+    // Keep re-runs from piling up duplicate tasks and notifications.
+    if (await prisma.transactionTask.findFirst({ where: { transactionId: tx.id, title } })) continue;
     await prisma.transactionTask.create({
       data: {
         transactionId: tx.id,

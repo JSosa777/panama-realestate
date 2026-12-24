@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatUSD } from "@/lib/utils";
 import { PROPERTY_TYPE_LABELS } from "@/lib/constants";
+import { PhotoGallery } from "./photo-gallery";
 import { StartPurchaseDialog } from "./start-purchase-dialog";
 
 export default async function PropertyDetailPage({ params }: PageProps<"/propiedades/[id]">) {
@@ -31,9 +32,13 @@ export default async function PropertyDetailPage({ params }: PageProps<"/propied
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8">
-      <div className="h-72 w-full rounded-lg bg-gradient-to-br from-navy to-navy-light flex items-center justify-center text-white mb-6">
-        <span className="opacity-80">{PROPERTY_TYPE_LABELS[property.propertyType]}</span>
-      </div>
+      {property.photos.length > 0 ? (
+        <PhotoGallery photos={property.photos} title={listing.title} />
+      ) : (
+        <div className="h-72 w-full rounded-lg bg-gradient-to-br from-navy to-navy-light flex items-center justify-center text-white mb-6">
+          <span className="opacity-80">{PROPERTY_TYPE_LABELS[property.propertyType]}</span>
+        </div>
+      )}
 
       <div className="grid gap-8 lg:grid-cols-[1fr_320px]">
         <div>
